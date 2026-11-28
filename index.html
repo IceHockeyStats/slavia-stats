@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};window.PWA_VER="2026-11-28 04:39";
+  window.PWA={owner:OWNER_EMAIL};window.PWA_VER="2026-11-28 04:42";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -137,6 +137,10 @@ body.vopen #ov{z-index:450}body.vopen .toast{z-index:470}
 .clipov>div{background:#16181d;border:1px solid #2a2d35;border-radius:14px;padding:16px;width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px;text-align:center}
 .clipbar{height:8px;background:#2a2d35;border-radius:5px;overflow:hidden}.clipbar i{display:block;height:100%;width:0;background:#d7141a}
 .clipov small{color:#9aa0ab}.clipov .btn{margin:0}
+#vidv .vit{border-left:4px solid var(--tc);padding-left:8px}
+#vidv .vit.op{background:#ffffff08}
+#vidv .vtm{font-style:normal;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--tc);display:block;margin-bottom:1px}
+#vidv .vit.op .vtm{color:var(--tc)}
 </style>
 <style>
 :root{--fc:"Roboto Condensed","Arial Narrow",sans-serif;
@@ -2928,9 +2932,11 @@ function closeVideo(){const v=vEl();if(v)v.pause();$('#vidv')&&$('#vidv').classL
 function vRenderList(){
   VID.list=VID.f.type==='shf'?vShifts():vList();const L=VID.list,synced=vState().pts.length>0;
   $('#vCnt').textContent=L.length+(VID.f.type==='shf'?' střídání':' akcí')+(synced?'':' · video zatím není synchronizované');
-  $('#vList').innerHTML=L.length?L.map((x,i)=>`<div class="vit ${i===VID.idx?'on':''}" data-vi="${i}"><i class="vd c${x.cat}"></i>
-     <span class="vt">${PER_LABEL[x.per]} ${mmss(x.time)}</span><span class="vx2">${x.html}${x.e&&x.sit!=='EV'&&['goal','shot','miss','block'].includes(x.e.type)?` <em class="vs ${x.sit}">${x.sit}</em>`:''}</span>
-     <button class="vsy" data-vs="${i}" title="Synchronizovat: tahle akce je ve videu právě teď">⟲</button></div>`).join(''):'<div class="hint" style="padding:14px">Žádné akce pro tento výběr.</div>';
+  const sn=t=>esc(S[t].name.replace(/^(HC|HK|SK|TJ|HSC)\s+/i,''));
+  $('#vList').innerHTML=L.length?L.map((x,i)=>{const tm=x.e?(x.e.type==='block'&&!x.e.p?other(x.e.team):x.e.team):S.my,op=tm!==S.my;
+    return `<div class="vit ${i===VID.idx?'on':''} ${op?'op':'my'}" data-vi="${i}" style="--tc:${S[tm].color}"><i class="vd c${x.cat}"></i>
+     <span class="vt">${PER_LABEL[x.per]} ${mmss(x.time)}</span><span class="vx2"><em class="vtm">${sn(tm)}</em>${x.html}${x.e&&x.sit!=='EV'&&['goal','shot','miss','block'].includes(x.e.type)?` <em class="vs ${x.sit}">${x.sit}</em>`:''}</span>
+     <button class="vsy" data-vs="${i}" title="Synchronizovat: tahle akce je ve videu právě teď">⟲</button></div>`;}).join(''):'<div class="hint" style="padding:14px">Žádné akce pro tento výběr.</div>';
   document.querySelectorAll('[data-vi]').forEach(r=>r.onclick=ev=>{if(ev.target.closest('[data-vs]'))return;vGo(+r.dataset.vi);});
   document.querySelectorAll('[data-vs]').forEach(b=>b.onclick=()=>{const x=VID.list[+b.dataset.vs];vAddPt(x.per,x.g,(x.shift?'střídání ':'akce ')+PER_LABEL[x.per]+' '+mmss(x.time));});
 }
