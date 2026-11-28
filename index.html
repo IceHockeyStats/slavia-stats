@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};window.PWA_VER="2026-11-28 13:12";
+  window.PWA={owner:OWNER_EMAIL};window.PWA_VER="2026-11-28 13:20";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -37,13 +37,16 @@
   // role přihlášeného (trenér / hráč) – hráč dostává jen svůj výřez dat (players/<číslo>/matches)
   PWA.role=PWA.user.then(async u=>{if(!u||PWA.isOwner(u)||!u.email)return null;
     if(!u.emailVerified){PWA.acc='unverified';return null;}
-    try{const fb=await PWA.fb;const d=await fb.firestore().doc('access/'+u.email.toLowerCase()).get();
-      if(!d.exists){PWA.acc='none';return null;}const a=d.data();PWA.acc=a.role||'coach';if(a.role==='player'&&a.n)PWA.player=String(a.n);return a;}
-    catch(e){PWA.acc='denied';return null;}});
+    const fb=await PWA.fb,rd=()=>fb.firestore().doc('access/'+u.email.toLowerCase()).get();
+    let d=null;
+    try{d=await rd();}catch(e){
+      // přihlašovací token může být starší než potvrzení e-mailu – obnovit a zkusit znovu
+      try{await u.reload();await u.getIdToken(true);d=await rd();}catch(e2){PWA.acc=u.emailVerified?'denied':'unverified';PWA.accErr=(e2&&e2.code)||'';return null;}}
+    if(!d.exists){PWA.acc='none';return null;}const a=d.data();PWA.acc=a.role||'coach';if(a.role==='player'&&a.n)PWA.player=String(a.n);return a;});
   // srozumitelné vysvětlení, proč uživatel nevidí zápasy
   PWA.whyDenied=()=>({unverified:['✉️','Nejdřív potvrď svůj e-mail.','Klikni na odkaz v e-mailu (zkontroluj i spam) a pak v Nastavení → Účet klepni na „Hotovo, potvrzeno“.'],
     none:['🔒','Zatím nemáš přístup k zápasům.','Požádej správce, ať tvůj e-mail přidá v Archivu → Přístup pro trenéry a hráče (přesně tak, jak ses registroval).'],
-    denied:['⚙️','Přístup se nepodařilo ověřit.','Správce musí ve Firebase vložit aktuální pravidla (soubor firestore.rules) a publikovat je.']}[PWA.acc]||
+    denied:['⚙️','Přístup se nepodařilo ověřit.','Zkus se v Nastavení → Účet odhlásit a znovu přihlásit. Pokud to nepomůže, správce musí ve Firebase vložit aktuální pravidla (firestore.rules). ('+(PWA.accErr||'')+')']}[PWA.acc]||
     ['🔒','Nemáš přístup ke sdíleným zápasům.','Pokud tě správce už přidal, musí ve Firebase vložit aktuální pravidla (firestore.rules).']);
   window.claude={use:async name=>{
     if(name==='downloads')return downloads;
