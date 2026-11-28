@@ -6,15 +6,24 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null && request.auth.token.email != null && request.auth.token.email_verified == true; }
     function isOwner() { return signedIn() && request.auth.token.email.lower() == 'dmencl10@gmail.com'; }
-    function isReader() {
-      return signedIn() && exists(/databases/$(database)/documents/access/$(request.auth.token.email.lower()));
-    }
-    // odehrané zápasy (sdílené s trenérem)
+    function accPath() { return /databases/$(database)/documents/access/$(request.auth.token.email.lower()); }
+    function isCoach() { return signedIn() && exists(accPath()) && get(accPath()).data.role == 'coach'; }
+    function isPlayer(n) { return signedIn() && exists(accPath()) && get(accPath()).data.role == 'player' && get(accPath()).data.n == n; }
+    // odehrané zápasy – celý tým (správce a trenéři)
     match /matches/{id} {
-      allow read: if isOwner() || isReader();
+      allow read: if isOwner() || isCoach();
       allow write: if isOwner();
       match /parts/{p} {
-        allow read: if isOwner() || isReader();
+        allow read: if isOwner() || isCoach();
+        allow write: if isOwner();
+      }
+    }
+    // výřez zápasu pro jednotlivého hráče – vidí jen sám sebe
+    match /players/{n}/matches/{id} {
+      allow read: if isOwner() || isPlayer(n);
+      allow write: if isOwner();
+      match /parts/{p} {
+        allow read: if isOwner() || isPlayer(n);
         allow write: if isOwner();
       }
     }
