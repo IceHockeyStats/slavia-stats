@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};window.PWA_VER="2026-11-28 13:20";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-28 13:28";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -194,6 +194,9 @@ body.vrev #vidv .vctl{display:none}
 @media (pointer:coarse){#vidv .rvhint{display:none}}
 body.ro #impBtn{display:none!important}
 body.emb #clCard{display:none}
+body.ro:not(.emb) #nav [data-v=game],body.ro:not(.emb) #nav [data-v=roster]{display:none!important}
+body.ro:not(.emb) #v-set>.card:not(#accCard){display:none}
+html:not(.pwa) body.ro:not(.emb) #nav [data-v=set]{display:none!important}
 </style>
 <style>
 :root{--fc:"Roboto Condensed","Arial Narrow",sans-serif;
@@ -1632,7 +1635,7 @@ function renderLog(str){
   document.querySelectorAll('#log [data-ed]').forEach(r=>r.onclick=()=>editEvent(+r.dataset.ed));
 }
 let ED=null;
-function editEvent(id){const e=S.events.find(x=>x.id===id);if(!e)return;ED=clone(e);if(ED.type==='goal'&&!ED.ice&&(ED.plus||ED.minus)){ED.ice={[ED.team]:[...(ED.plus||[])],[other(ED.team)]:[...(ED.minus||[])]};delete ED.plus;delete ED.minus;}renderEdit();}
+function editEvent(id){if(document.body.classList.contains('ro')){toast('Jen prohlížení – záznamy upravuje správce');return;}const e=S.events.find(x=>x.id===id);if(!e)return;ED=clone(e);if(ED.type==='goal'&&!ED.ice&&(ED.plus||ED.minus)){ED.ice={[ED.team]:[...(ED.plus||[])],[other(ED.team)]:[...(ED.minus||[])]};delete ED.plus;delete ED.minus;}renderEdit();}
 function renderEdit(){
   const d=ED,t=d.team,o=other(t),one=S.mode==='one',tr=tm=>!one||tm===S.my;
   const pv=(tm,n)=>n?esc(pLbl(tm,n,1)):'<span style="color:var(--mut)">— nevybráno —</span>';
@@ -2638,7 +2641,8 @@ $('#shotSet').onclick=exportSet;
 const CL={db:null,user:null,canW:null,state:'init',cloud:{},q:Promise.resolve(),busy:0,err:'',firstOk:false};
 const isDemo=id=>String(id).startsWith('demo');
 function clStatus(){
-  document.body.classList.toggle('ro',!!EMB||CL.canW===false);
+  const wasRo=document.body.classList.contains('ro');document.body.classList.toggle('ro',!!EMB||CL.canW===false);
+  if(!wasRo&&CL.canW===false&&!EMB){const cur=document.querySelector('#nav button.on');if(cur&&['game','roster'].includes(cur.dataset.v))document.querySelector('#nav [data-v=arch]').click();}
   const el=$('#clStat');if(!el)return;
   const n=Object.keys(CL.cloud).length,ro=CL.canW===false;
   const m={
