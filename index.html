@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-28 15:32";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-28 18:32";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -1061,7 +1061,8 @@ function evalPending(){ // vyhodnotí střídání ukončená během přerušen�
 function iceAt(t,per,tt){return [...new Set((S.shiftLog[t]||[]).filter(x=>x.per===per&&x.s<=tt&&(x.e==null||tt<x.e)).map(x=>x.n))].filter(n=>pInfo(t,n)?.pos!=='G'&&S.goalie[t]!==n);}
 // +/- u gólu = bruslaři na ledě při gólu (e.ice, odvozeno ze střídání); starší záznamy bez e.ice používají e.plus/e.minus
 function pmOf(e,side){if(e.type!=='goal'||e.ps)return [];if(e.ice&&e.ice[side])return e.ice[side];return (side===e.team?e.plus:e.minus)||[];}
-function rebuildIce(t,pers){S.events.forEach(e=>{if(e.ice&&e.tt!=null&&(!pers||pers.includes(e.per)))e.ice[t]=iceAt(t,e.per,e.tt);});}
+// ručně opravené „na ledě při gólu“ (e.iceM) se přepočtem ze střídání nepřepisuje
+function rebuildIce(t,pers){S.events.forEach(e=>{if(e.ice&&e.tt!=null&&!(e.iceM&&e.iceM[t])&&(!pers||pers.includes(e.per)))e.ice[t]=iceAt(t,e.per,e.tt);});}
 function flush(){
   if(S.logV){recalcToi();return;}
   if(!S.clock.running)return;
@@ -1090,7 +1091,9 @@ async function toggleClock(){
   renderClock();
 }
 function setPeriod(p){stopClock();evalPending();
-  if(S.logV){const now=nowT();TEAMS.forEach(t=>(S.shiftLog[t]||[]).forEach(x=>{if(x.e==null&&x.per===S.period){x.e=Math.max(x.s,now);x.pe=1;}}));}
+  if(S.logV){const now=nowT(),hw=Math.max(now,...(S.rt||[]).filter(r=>r.per===S.period).map(r=>+r.g||0));
+    // hodiny vrácené zpět (dodatečný gól): kdo hrál až do konce, končí tam, kde hodiny skutečně byly; kdo šel na led až teď, má nulové střídání
+    TEAMS.forEach(t=>(S.shiftLog[t]||[]).forEach(x=>{if(x.e==null&&x.per===S.period){x.e=hw>now+1&&Math.abs(x.s-now)<.2?x.s:Math.max(x.s,hw);x.pe=1;}}));}
   S.period=p;if(p===5&&!S.so)S.so={att:[]};save();flush();renderClock();renderPeriods();renderSO();}
 function renderClock(){
   const rem=perLen(S.period)-elNow();
@@ -1115,6 +1118,11 @@ setInterval(()=>{
 },250);
 document.addEventListener('visibilitychange',()=>{flush();save();});
 $('#clkBtn').onclick=toggleClock;
+// čas min:s – bere 4:12, 4.12, 4,12, 4 12 i jen číslice (412 = 4:12, 4 = 4:00)
+function parseMS(v,maxMin=99){v=String(v||'').trim();let m=v.match(/^(\d{1,3})(?:\s*[:.,\s]\s*(\d{1,2}))?$/),mi,se;
+  if(m&&(m[2]!=null||m[1].length<=2)){mi=+m[1];se=+(m[2]||0);}
+  else if(/^\d{3,4}$/.test(v)){mi=+v.slice(0,-2);se=+v.slice(-2);}else return null;
+  if(se>59||mi>maxMin)return null;return mi*60+se;}
 function adjClock(d){ // d = změna zobrazeného zbývajícího času
   flush();const p=S.period,before=elNow(),target=Math.min(perLen(p),Math.max(0,before-d)),delta=target-before;
   if(!delta)return;
@@ -1135,10 +1143,10 @@ function editClock(){
   stopClock();
   const rem=Math.ceil(perLen(S.period)-elNow());
   openSheet(`<h3>Upravit čas</h3><div class="sub">Zbývající čas ${S.period<=3?S.period+'. třetiny':'prodloužení'} (min:s)</div>
-   <input id="clkIn" value="${mmss(rem)}" inputmode="numeric" style="font-size:28px;text-align:center" class="cond">
+   <input id="clkIn" value="${mmss(rem)}" inputmode="decimal" style="font-size:28px;text-align:center" class="cond">
    <div class="chips" style="margin-top:10px">${[-60,-10,-1,1,10,60].map(d=>`<button class="chip" data-d="${d}">${d>0?'+':''}${d} s</button>`).join('')}</div>
    <div class="sact"><button class="btn" id="cX">Zrušit</button><button class="btn pri" id="cOk">Uložit</button></div>`,'#888');
-  const parse=v=>{const m=String(v).trim().match(/^(\d{1,2})(?:[:.,](\d{1,2}))?$/);if(!m)return null;return(+m[1])*60+(+(m[2]||0));};
+  const parse=v=>parseMS(v);
   document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const i=$('#clkIn');let v=parse(i.value)??rem;v=Math.min(perLen(S.period),Math.max(0,v-(+b.dataset.d)*-1));i.value=mmss(v);});
   $('#cX').onclick=closeSheet;
   $('#cOk').onclick=()=>{const v=parse($('#clkIn').value);if(v==null){toast('Zadej čas ve tvaru 12:34');return;}
@@ -1289,7 +1297,10 @@ function commit(){
   if(F.type==='goal'){e.a1=d.ps?'':d.a1||'';e.a2=d.ps?'':d.a1?(d.a2||''):'';e.plus=S.mode==='both'||F.team===S.my?(d.plus||[]):[];e.minus=S.mode==='both'||F.team!==S.my?(d.minus||[]):[];}
   if(F.type==='goal'||F.type==='shot')e.gk=S.goalie[other(F.team)]||'';
   if(['goal','shot','miss','block'].includes(F.type)&&F.ice){e.ice=F.ice;if(S.logV)e.tt=F.tt;}
-  if(F.type==='goal'&&e.ice){const has=k=>F.steps.some(x=>x.k===k);if(has('plus'))e.ice[F.team]=[...(d.plus||[])];if(has('minus'))e.ice[other(F.team)]=[...(d.minus||[])];delete e.plus;delete e.minus;}
+  if(F.type==='goal'&&e.ice){const has=k=>F.steps.some(x=>x.k===k),same=(a,b)=>a.length===b.length&&a.every(n=>b.includes(n)),M={};
+    if(has('plus')){if(!same(d.plus||[],e.ice[F.team]||[]))M[F.team]=1;e.ice[F.team]=[...(d.plus||[])];}
+    if(has('minus')){const o=other(F.team);if(!same(d.minus||[],e.ice[o]||[]))M[o]=1;e.ice[o]=[...(d.minus||[])];}
+    if(Object.keys(M).length)e.iceM=M;delete e.plus;delete e.minus;}
   if(F.type==='block')e.sh=d.sh||'';
   if(F.type==='pen'&&e.p&&S.onIce[F.team].includes(e.p)&&!isGk(F.team,e.p)){flush();S.onIce[F.team]=S.onIce[F.team].filter(n=>n!==e.p);}
   if(F.type==='fo'){e.opp=d.opp||'';if(d.spot!=null){e.spot=d.spot;e.zh=d.zh;e.ms=d.ms;}}
@@ -1653,7 +1664,7 @@ function renderEdit(){
   if(['goal','shot','miss'].includes(d.type))f+=`<label class="chk" style="margin:4px 0 10px"><input type="checkbox" id="ePS" ${d.ps?'checked':''}> Trestné střílení <small style="color:var(--mut)">(bez asistencí a +/-)</small></label>`;
   f+=`<div class="f"><label>${d.type==='block'?'Blokoval':tl}</label><div class="possel">${TEAMS.map(x=>`<button data-etm="${x}" class="${t===x?'on':''}">${esc(S[x].name)}</button>`).join('')}</div></div>`;
   f+=`<div class="grid2" style="grid-template-columns:1.3fr 1fr"><div class="f"><label>Třetina</label><div class="possel">${[1,2,3,4].map(p=>`<button data-eper="${p}" class="${d.per===p?'on':''}">${PER_LABEL[p]}</button>`).join('')}</div></div>
-     <div class="f"><label>Čas od začátku třetiny</label><input id="eTm" value="${mmss(d.time)}" inputmode="numeric"></div></div>`;
+     <div class="f"><label>Čas od začátku třetiny</label><input id="eTm" value="${mmss(d.time)}" inputmode="decimal"></div></div>`;
   if(d.type==='goal'){f+=pf('p','Střelec',t)+(d.ps?'':pf('a1','1. asistence',t)+(d.a1?pf('a2','2. asistence',t):''));}
   if(d.type==='shot'||d.type==='miss')f+=pf('p','Střelec',t);
   if(d.type==='block')f+=pf('p','Kdo zblokoval',t)+pf('sh','Čí střela byla zblokována',o);
@@ -1688,7 +1699,7 @@ function renderEdit(){
     const i=S.events.findIndex(x=>x.id===d.id);if(i<0)return;
     const old=S.events[i];
     if(S.logV&&d.tt!=null&&(old.per!==d.per||old.time!==d.time)){d.tt=d.time+.5;
-      if(!d._ie&&d.ice)TEAMS.forEach(t=>{if((S.shiftLog[t]||[]).length)d.ice[t]=iceAt(t,d.per,d.tt);});}
+      if(!d._ie&&d.ice)TEAMS.forEach(t=>{if((S.shiftLog[t]||[]).length&&!(d.iceM&&d.iceM[t]))d.ice[t]=iceAt(t,d.per,d.tt);});}
     delete d._ie;if(d.vchk==='bad')d.vchk='fixed';S.events[i]=d;S.dirty=true;save();ED=null;renderAll();openLog();toast('Záznam upraven');};
 }
 // změna typu střely (na branku / mimo / zblokovaná / gól) – střelec, místo i hráči na ledě zůstanou
@@ -1700,9 +1711,9 @@ function convType(d,nt){
   if(nt==='goal'){d.a1=d.a1||'';d.a2=d.a2||'';}else{delete d.a1;delete d.a2;delete d.plus;delete d.minus;}
   if(nt==='goal'||nt==='shot'){if(!d.gk){d.gk='';fillGk({home:S.home,away:S.away,events:[d],shiftLog:S.shiftLog});if(!d.gk)d.gk=S.goalie[other(att)]||'';}}else delete d.gk;
 }
-function keepT(strict){const el=$('#eTm');if(!el||!ED)return true;const m=el.value.trim().match(/^(\d{1,2})(?:[:.,](\d{1,2}))?$/);
-  if(!m){if(strict)toast('Zadej čas ve tvaru 12:34');return !strict;}
-  ED.time=Math.min(perLen(ED.per),(+m[1])*60+(+(m[2]||0)));return true;}
+function keepT(strict){const el=$('#eTm');if(!el||!ED)return true;const v=parseMS(el.value);
+  if(v==null){if(strict)toast('Zadej čas ve tvaru 12:34 (nebo 12,34 či 1234)');return !strict;}
+  ED.time=Math.min(perLen(ED.per),v);return true;}
 function pickEdP(k,tm){
   const cur=ED[k],ros=sortRoster([...S[tm].roster]);
   openSheet(`<h3>Vyber hráče</h3><div class="sub">${esc(S[tm].name)}</div>
@@ -1723,7 +1734,7 @@ function pickEdM(k,tm){
   $('#pmClr').onclick=()=>{ED[k]=[];pickEdM(k,tm);};$('#pmOk').onclick=renderEdit;
 }
 function pickEdIce(tm){
-  ED.ice=ED.ice||{home:[],away:[]};ED._ie=1;const a=ED.ice[tm]||(ED.ice[tm]=[]),ros=sortRoster([...S[tm].roster]).filter(p=>p.pos!=='G');
+  ED.ice=ED.ice||{home:[],away:[]};ED._ie=1;(ED.iceM||(ED.iceM={}))[tm]=1;const a=ED.ice[tm]||(ED.ice[tm]=[]),ros=sortRoster([...S[tm].roster]).filter(p=>p.pos!=='G');
   openSheet(`<h3>Na ledě při střele</h3><div class="sub">${esc(S[tm].name)} · bruslaři · vybráno ${a.length}${a.length>5?' <b style="color:var(--warn)">(víc než 5 = hráč navíc)</b>':''}</div>
     <div class="pgrid">${ros.map(p=>`<button class="pp ${a.includes(p.n)?'sel':''}" data-pi2="${p.n}"><b>${p.n}</b><span>${esc(surname(p.name)||'—')}</span></button>`).join('')}</div>
     <div class="sact"><button class="btn" id="piClr">Vyprázdnit</button><button class="btn pri" id="piOk">Hotovo</button></div>`,S[tm].color);
@@ -1754,8 +1765,8 @@ function editShift(t,n,id){
   const draw=()=>{
     openSheet(`<h3>${x?'Upravit':'Přidat'} střídání</h3><div class="sub">#${esc(n)} ${esc(pInfo(t,n)?.name||'')}</div>
       <div class="f"><label>Třetina</label><div class="possel">${[1,2,3,4].map(p=>`<button data-shp="${p}" class="${per===p?'on':''}">${PER_LABEL[p]}</button>`).join('')}</div></div>
-      <div class="grid2"><div class="f"><label>Šel na led (min:s)</label><input id="shS" inputmode="numeric" value="${x?mmss(x.s):''}" placeholder="např. 4:12"></div>
-      <div class="f"><label>Odešel z ledu (min:s)</label><input id="shE" inputmode="numeric" value="${x&&x.e!=null?mmss(x.e):''}" placeholder="${isOpen?'je na ledě':'např. 4:58'}"></div></div>
+      <div class="grid2"><div class="f"><label>Šel na led (min:s)</label><input id="shS" inputmode="decimal" value="${x?mmss(x.s):''}" placeholder="např. 4:12 nebo 412"></div>
+      <div class="f"><label>Odešel z ledu (min:s)</label><input id="shE" inputmode="decimal" value="${x&&x.e!=null?mmss(x.e):''}" placeholder="${isOpen?'je na ledě':'např. 4:58'}"></div></div>
       ${isOpen?'<div class="hint" style="margin:-4px 0 8px">Hráč je teď na ledě. Když zadáš čas odchodu, stáhne se z ledu.</div>':''}
       <div class="sact">${x?'<button class="btn dng" id="shDel">Smazat</button>':''}<button class="btn" id="shBk">Zpět</button><button class="btn pri" id="shOk">Uložit</button></div>`,S[t].color);
     document.querySelectorAll('[data-shp]').forEach(b=>b.onclick=()=>{const sv=$('#shS').value,ev=$('#shE').value;per=+b.dataset.shp;draw();$('#shS').value=sv;$('#shE').value=ev;});
@@ -1764,7 +1775,7 @@ function editShift(t,n,id){
       flush();const op=x.per;S.shiftLog[t]=L.filter(y=>y!==x);if(isOpen)S.onIce[t]=S.onIce[t].filter(y=>y!==n);
       done([op]);toast('Střídání smazáno');});
     $('#shOk').onclick=()=>{
-      const pt=v=>{const m=String(v).trim().match(/^(\d{1,2})(?:[:.,](\d{1,2}))?$/);return m?(+m[1])*60+(+(m[2]||0)):null;};
+      const pt=v=>parseMS(v);
       const s0=pt($('#shS').value),ev=$('#shE').value.trim(),e0=ev?pt(ev):null;
       if(s0==null){toast('Zadej čas příchodu ve tvaru 4:12');return;}
       if(ev&&e0==null){toast('Zadej čas odchodu ve tvaru 4:58');return;}
@@ -1788,12 +1799,12 @@ function editToi(){
     openSheet(`<h3>Čas na ledě</h3><div class="sub">Oprava celkového času na ledě (min:s) a počtu střídání.</div>
       ${tms.length>1?`<div class="seg">${tms.map(x=>`<button class="${x===t?'on':''}" data-tt="${x}">${esc(S[x].name)}</button>`).join('')}</div>`:''}
       ${ros.length?`<table class="toit"><tr><th class="l">Hráč</th><th>Čas na ledě</th><th>Střídání</th></tr>${ros.map(p=>`<tr><td class="l">#${p.n} ${esc(surname(p.name))}</td>
-        <td><input data-toin="${p.n}" value="${mmss(S.toi[t][p.n]||0)}" inputmode="numeric"></td><td><input data-shn="${p.n}" value="${S.shifts[t][p.n]||0}" inputmode="numeric"></td></tr>`).join('')}</table>`:'<div class="empty">Soupiska je prázdná.</div>'}
+        <td><input data-toin="${p.n}" value="${mmss(S.toi[t][p.n]||0)}" inputmode="decimal"></td><td><input data-shn="${p.n}" value="${S.shifts[t][p.n]||0}" inputmode="numeric"></td></tr>`).join('')}</table>`:'<div class="empty">Soupiska je prázdná.</div>'}
       <div class="sact"><button class="btn" id="toiX">Zrušit</button><button class="btn pri" id="toiOk">Uložit</button></div>`,S[t].color);
     document.querySelectorAll('[data-tt]').forEach(b=>b.onclick=()=>{t=b.dataset.tt;draw();});
     $('#toiX').onclick=openLog;
     $('#toiOk').onclick=()=>{let bad=null;const nt={},ns={};
-      document.querySelectorAll('[data-toin]').forEach(i=>{const m=i.value.trim().match(/^(\d{1,3})(?:[:.,](\d{1,2}))?$/);if(!m){bad=i;return;}nt[i.dataset.toin]=(+m[1])*60+(+(m[2]||0));});
+      document.querySelectorAll('[data-toin]').forEach(i=>{const v=parseMS(i.value,999);if(v==null){bad=i;return;}nt[i.dataset.toin]=v;});
       if(bad){bad.focus();toast('Čas zadej ve tvaru 12:34');return;}
       document.querySelectorAll('[data-shn]').forEach(i=>{ns[i.dataset.shn]=Math.max(0,parseInt(i.value)||0);});
       flush();
@@ -3093,7 +3104,7 @@ function revNow(){
   const e=x.e,d=v.currentTime-x.v;
   if(rtHas(e.per)){ // přesná synchronizace: chyba je v čase záznamu
     const g=Math.max(0,Math.min(perLen(e.per),evT(e)+d));e.time=Math.floor(g);if(e.tt!=null)e.tt=Math.round(g*100)/100;
-    if(S.logV&&e.ice)TEAMS.forEach(t=>{if((S.shiftLog[t]||[]).length)e.ice[t]=iceAt(t,e.per,g);});
+    if(S.logV&&e.ice)TEAMS.forEach(t=>{if((S.shiftLog[t]||[]).length&&!(e.iceM&&e.iceM[t]))e.ice[t]=iceAt(t,e.per,g);});
     toast(`Čas záznamu posunut o ${d>0?'+':''}${Math.round(d)} s`);
   }else{vAddPt(e.per,evT(e),'akce '+PER_LABEL[e.per]+' '+mmss(e.time));}
   e.vchk='moved';REV.c.mv++;revSave();
