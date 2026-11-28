@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-28 13:28";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-28 13:33";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -379,6 +379,8 @@ details.bulk summary{color:var(--mut);font-size:13px;cursor:pointer;padding:6px 
 .ai .tx{flex:1;min-width:0}
 .ai .tx b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ai .tx small{color:var(--mut)}
+.ai .avs{color:var(--mut);font-weight:600;font-size:12px}.ai .asc{color:var(--txt);font-weight:700}
+#archQ{width:100%;box-sizing:border-box;margin:4px 0 6px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:inherit;font-size:15px}
 .ai .bt{display:flex;gap:6px}
 .ai .bt button{padding:7px 10px;border-radius:9px;background:var(--panel2);border:1px solid var(--line);font-size:13px;font-weight:600}
 .ai .bt button.arm{background:var(--home);color:#fff}
@@ -884,7 +886,7 @@ body{overflow-x:hidden}
     </div>
     <div class="card">
       <h2>Odehrané zápasy</h2>
-      <div id="archList"></div>
+      <input id="archQ" type="search" placeholder="🔍 Hledat soupeře…" autocomplete="off"><div id="archList"></div>
       <button class="btn ownonly" id="demoBtn">Vložit ukázkový zápas</button>
     </div>
     <div class="card ownonly">
@@ -2338,17 +2340,23 @@ function openMatch(id){
   }else go();
 }
 let seasName=null;
+let ARCHQ='';
 function renderArch(){
+  const qi=$('#archQ');if(qi&&!qi.dataset.b){qi.dataset.b=1;qi.oninput=()=>{ARCHQ=qi.value;renderArch();qi.focus();};}
   clStatus();renderStashBtn();
   const ci=matchInfo(S);
   $('#curInfo').innerHTML=`<div style="flex:1"><div class="scr">${esc(S.events.length?ci.title:S.home.name+' – '+S.away.name)}</div><div class="st">${S.events.length?S.events.length+' událostí':'připravený, zatím bez událostí'} · ${S.archId?((S.dirty||S.savedSig!==stateSig())?'změny nejsou uložené':'uloženo v archivu'):'zatím neuloženo'}${S.date?' · '+fmtDate(S.date):''}</div></div>`;
   $('#aSave').textContent=S.archId?'Uložit změny do archivu':S.events.length?'Uložit do archivu':'Uložit jako připravený zápas';
   $('#aSaveNew').textContent=S.events.length?'Uložit a začít nový zápas':'Uložit připravený a připravit další';
   const list=ARCH.map(a=>({a,i:matchInfo(a.state)})).sort((x,y)=>(y.a.date||'').localeCompare(x.a.date||'')||y.a.savedAt-x.a.savedAt);
-  $('#archList').innerHTML=list.length?list.map(({a,i})=>{const pr=isPrep(a);return `<div class="ai ${a.id===S.archId?'cur':''} ${pr?'prep':''}"><span class="res ${pr?'PR':i.res}">${pr?'⏳':i.resL}</span>
-    <div class="tx"><b>${esc(pr?a.state.home.name+' – '+a.state.away.name:i.title)}</b><small>${isPrep(a)?'<b class="prb">připravený</b> · ':''}${fmtDate(a.date)}${a.note?' · '+esc(a.note):''}${a.id===S.archId?' · otevřený':''}${CL.state==='ok'?(inCloud(a)?'<span class="cbadge ok">· ☁ sdíleno</span>':isDemo(a.id)?'<span class="cbadge">· jen v zařízení</span>':CL.canW===false?'':'<span class="cbadge">· čeká na nahrání</span>'):''}</small></div>
+  const aq=(ARCHQ||'').trim().toLowerCase(),fl=aq?list.filter(({a})=>[a.state.home.name,a.state.away.name,a.note||''].join(' ').toLowerCase().includes(aq)):list;
+  $('#archQ').style.display=list.length>5||aq?'block':'none';
+  $('#archList').innerHTML=fl.length?fl.map(({a,i})=>{const pr=isPrep(a),my=a.state.my||'home',oN=a.state[my==='home'?'away':'home'].name;
+    const sc=pr?'':`<span class="asc">${i.gf}:${i.ga}${i.so?' sn':i.ot?' p':''}</span> · `;
+    return `<div class="ai ${a.id===S.archId?'cur':''} ${pr?'prep':''}"><span class="res ${pr?'PR':i.res}">${pr?'⏳':i.resL}</span>
+    <div class="tx"><b><span class="avs">${my==='home'?'vs':'@'}</span> ${esc((oN||'Soupeř').replace(/^(HC|HK|SK|TJ) /,''))}</b><small>${isPrep(a)?'<b class="prb">připravený</b> · ':''}${sc}${my==='home'?'doma':'venku'} · ${fmtDate(a.date)}${a.note?' · '+esc(a.note):''}${a.id===S.archId?' · otevřený':''}${CL.state==='ok'?(inCloud(a)?'<span class="cbadge ok">· ☁ sdíleno</span>':isDemo(a.id)?'<span class="cbadge">· jen v zařízení</span>':CL.canW===false?'':'<span class="cbadge">· čeká na nahrání</span>'):''}</small></div>
     <div class="bt">${!pr&&window.PWA&&PWA.player?`<button data-aprep="${a.id}" title="Můj report">📄</button>`:''}${pr?'':`<button data-avid="${a.id}" title="Video">🎬</button>`}<button data-open="${a.id}">${pr?'Hrát':'Otevřít'}</button><button data-adel="${a.id}">✕</button></div></div>`;}).join('')
-    :'<div class="empty">Zatím žádné uložené zápasy.</div>';
+    :`<div class="empty">${aq?'Žádný zápas neodpovídá hledání.':'Zatím žádné uložené zápasy.'}</div>`;
   document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openMatch(b.dataset.open));
   document.querySelectorAll('[data-aprep]').forEach(b=>b.onclick=()=>openPlayerReport(PWA.player,b.dataset.aprep));
   document.querySelectorAll('[data-avid]').forEach(b=>b.onclick=()=>{if(S.archId===b.dataset.avid){openVideo();return;}openMatch(b.dataset.avid);setTimeout(()=>{if(S.archId===b.dataset.avid)openVideo();},50);});
