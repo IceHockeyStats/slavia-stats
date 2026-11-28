@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};window.PWA_VER="2026-11-28 04:32";
+  window.PWA={owner:OWNER_EMAIL};window.PWA_VER="2026-11-28 04:39";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -132,6 +132,11 @@ body.sn .somid{display:block}
 #pkPS.on{background:#f5a524;color:#1a1200;border-color:#f5a524}
 .sit.ts{background:#5a3f0c;color:#ffd38a}
 #vidv .vd.cw{background:#14b8a6}
+body.vopen #ov{z-index:450}body.vopen .toast{z-index:470}
+.clipov{position:absolute;inset:0;z-index:20;background:#000c;display:flex;align-items:center;justify-content:center;padding:20px}
+.clipov>div{background:#16181d;border:1px solid #2a2d35;border-radius:14px;padding:16px;width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px;text-align:center}
+.clipbar{height:8px;background:#2a2d35;border-radius:5px;overflow:hidden}.clipbar i{display:block;height:100%;width:0;background:#d7141a}
+.clipov small{color:#9aa0ab}.clipov .btn{margin:0}
 </style>
 <style>
 :root{--fc:"Roboto Condensed","Arial Narrow",sans-serif;
@@ -2800,7 +2805,7 @@ function openVideo(pre){
           <label class="btn pri">Vybrat video<input type="file" id="vFile2" accept="video/*,.mp4,.mov,.m4v,.mkv,.webm" hidden></label></div>`}</div>
       <div class="vctl">
         <button id="vPrev" title="Předchozí akce (↑)">◀◀</button><button id="vBack" title="−5 s (←)">−5</button><button id="vPlay" title="Pauza (mezerník)">▶︎❚❚</button><button id="vFwd" title="+5 s (→)">+5</button><button id="vNext" title="Další akce (↓)">▶▶</button>
-        <button id="vRate" title="Rychlost (, .)">${VID.rate}×</button><button id="vCut" class="${VID.cut?'on':''}" title="Přehrát vybrané akce za sebou">Sestřih</button>
+        <button id="vRate" title="Rychlost (, .)">${VID.rate}×</button><button id="vCut" class="${VID.cut?'on':''}" title="Přehrát vybrané akce za sebou">Sestřih</button><button id="vClip" title="Vystřihnout a poslat">✂️</button>
       </div>
     </div>
     <div class="vright">
@@ -2828,11 +2833,97 @@ function openVideo(pre){
   $('#vPlay').onclick=()=>{if(v)v.paused?v.play():v.pause();};
   $('#vPrev').onclick=()=>vGo(VID.idx-1);$('#vNext').onclick=()=>vGo(VID.idx+1);
   $('#vRate').onclick=()=>{VID.rate=VID.rate===1?.5:VID.rate===.5?.25:1;if(v)v.playbackRate=VID.rate;$('#vRate').textContent=VID.rate+'×';};
+  $('#vClip').onclick=clipMenu;
   $('#vCut').onclick=()=>{VID.cut=!VID.cut;$('#vCut').classList.toggle('on',VID.cut);if(VID.cut&&VID.idx<0)vGo(0);};
   const fl=(id,k,fn)=>$(id).onchange=e=>{VID.f[k]=fn?fn(e.target):e.target.value;VID.idx=-1;vRenderList();};
   fl('#vfType','type');fl('#vfTeam','team');fl('#vfPl','pl');fl('#vfPer','per');fl('#vfSit','sit');fl('#vfOn','plOn',t=>t.checked);
   vRenderList();vRenderSync();
 }
+
+/* ================= VÝSTŘIŽEK Z VIDEA + SDÍLENÍ ================= */
+// Nahrává přehrávané video do souboru (canvas + zvuk přes WebAudio) – funguje v Safari na iPhonu i v Chrome/Edge.
+const CLIP={busy:false,stop:false,ac:null,src:null,spk:null,dest:null};
+function clipMime(){
+  const c=['video/mp4;codecs=avc1,mp4a.40.2','video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/mp4;codecs=avc1','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+  if(!window.MediaRecorder)return null;for(const m of c){try{if(MediaRecorder.isTypeSupported(m))return m;}catch(e){}}return '';
+}
+function clipAudio(v){
+  try{if(!CLIP.ac){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;
+      CLIP.ac=new AC();CLIP.src=CLIP.ac.createMediaElementSource(v);CLIP.spk=CLIP.ac.createGain();
+      CLIP.src.connect(CLIP.spk);CLIP.spk.connect(CLIP.ac.destination);CLIP.dest=CLIP.ac.createMediaStreamDestination();CLIP.src.connect(CLIP.dest);}
+    if(CLIP.ac.state==='suspended')CLIP.ac.resume();return CLIP.dest.stream.getAudioTracks()[0]||null;}catch(e){return null;}
+}
+const clipWait=(v,ev)=>new Promise(r=>v.addEventListener(ev,r,{once:true}));
+async function clipRecord(segs,name){
+  const v=vEl();if(!v||CLIP.busy)return;
+  const mime=clipMime();if(mime===null){toast('Tento prohlížeč neumí video nahrávat');return;}
+  CLIP.busy=true;CLIP.stop=false;v.pause();
+  const W0=v.videoWidth||1280,H0=v.videoHeight||720,k=Math.min(1,1280/W0),W=Math.round(W0*k/2)*2,H=Math.round(H0*k/2)*2;
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
+  const st=cv.captureStream(30),at=clipAudio(v);if(at)st.addTrack(at);
+  const ch=[],rec=new MediaRecorder(st,mime?{mimeType:mime,videoBitsPerSecond:3500000}:{videoBitsPerSecond:3500000});
+  rec.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data);};
+  const total=segs.reduce((a,s)=>a+(s.b-s.a),0);let done=0,cur=null,lbl='',lblUntil=0;
+  const ov=document.createElement('div');ov.className='clipov';ov.innerHTML=`<div><b>✂️ Vytvářím video…</b><div class="clipbar"><i id="clipP"></i></div><small id="clipT"></small><button class="btn" id="clipX">Zrušit</button></div>`;
+  $('#vidv').appendChild(ov);$('#clipX').onclick=()=>{CLIP.stop=true;};
+  let raf=0;const draw=()=>{g.drawImage(v,0,0,W,H);
+    if(lbl&&v.currentTime<lblUntil){const fs=Math.round(H/22);g.font=`700 ${fs}px Inter,system-ui,sans-serif`;const tw=g.measureText(lbl).width;
+      g.fillStyle='rgba(0,0,0,.6)';g.fillRect(fs*.6,H-fs*2.6,tw+fs*1.2,fs*1.8);g.fillStyle='#fff';g.fillText(lbl,fs*1.2,H-fs*1.25);}
+    const p=Math.min(1,(done+Math.max(0,cur?v.currentTime-cur.a:0))/total);const pe=$('#clipP');if(pe){pe.style.width=(p*100)+'%';$('#clipT').textContent=Math.round(p*total)+' / '+Math.round(total)+' s';}
+    raf=requestAnimationFrame(draw);};
+  if(CLIP.spk)CLIP.spk.gain.value=0; // během nahrávání bez zvuku z reproduktoru
+  const rate=v.playbackRate;v.playbackRate=1;
+  try{
+    for(let i=0;i<segs.length&&!CLIP.stop;i++){cur=segs[i];if(v.duration&&cur.a>=v.duration-.2){done+=cur.b-cur.a;continue;}if(v.duration)cur.b=Math.min(cur.b,v.duration);lbl=cur.l||'';lblUntil=cur.a+3.5;
+      v.currentTime=Math.max(0,cur.a);await clipWait(v,'seeked');
+      if(!raf)draw();
+      if(rec.state==='inactive')rec.start(1000);else rec.resume();
+      await v.play();
+      await new Promise(r=>{const t=()=>{if(CLIP.stop||v.currentTime>=cur.b||v.ended){v.removeEventListener('timeupdate',t);r();}};v.addEventListener('timeupdate',t);});
+      v.pause();rec.pause();done+=cur.b-cur.a;
+    }
+  }catch(e){CLIP.stop=true;}
+  cancelAnimationFrame(raf);
+  const fin=new Promise(r=>rec.onstop=r);if(rec.state!=='inactive')rec.stop();await fin;
+  if(CLIP.spk)CLIP.spk.gain.value=1;v.playbackRate=rate;ov.remove();CLIP.busy=false;
+  if(CLIP.stop||!ch.length){toast('Zrušeno');return;}
+  const type=(rec.mimeType||mime||'video/webm').split(';')[0],ext=type.includes('mp4')?'mp4':'webm';
+  clipShare(new File(ch,name.replace(/[^\w\-áčďéěíňóřšťúůýžÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ]+/g,'_')+'.'+ext,{type}),ext);
+}
+function clipShare(file,ext){
+  const url=URL.createObjectURL(file),mb=(file.size/1048576).toFixed(1);
+  const canShare=navigator.canShare&&navigator.canShare({files:[file]});
+  openSheet(`<h3>Video je hotové</h3><div class="sub">${esc(file.name)} · ${mb} MB${ext==='webm'?'<br>⚠ Formát WebM – na iPhonu se nemusí přehrát. Pro WhatsApp je lepší vytvářet videa v Safari nebo v novém Chrome.':''}</div>
+    <video src="${url}" controls playsinline style="width:100%;border-radius:10px;background:#000;max-height:40vh"></video>
+    ${canShare?`<button class="btn pri" id="clS">📤 Poslat (WhatsApp, Zprávy…)</button>`:''}
+    <a class="btn ${canShare?'':'pri'}" href="${url}" download="${esc(file.name)}" style="display:block;text-align:center;text-decoration:none">⬇️ Uložit video</a>
+    <div class="sact"><button class="btn" id="clX">Zavřít</button></div>`,'#d7141a');
+  $('#sheetOv')&&($('#sheetOv').style.zIndex=450);
+  if(canShare)$('#clS').onclick=async()=>{try{await navigator.share({files:[file],title:file.name});}catch(e){}};
+  $('#clX').onclick=()=>{closeSheet();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+}
+function clipMenu(){
+  const v=vEl();if(!v){toast('Nejdřív vyber video');return;}
+  const L=VID.list,x=VID.idx>=0?L[VID.idx]:null,pre=vState().pre;
+  const seg=y=>{if(!y||y.v==null)return null;const a=Math.max(0,y.v-(y.shift?Math.min(3,pre):pre)),b=y.vEnd!=null?y.vEnd+1:y.v+VPOST;
+    return{a,b,l:`${PER_LABEL[y.per]} ${mmss(y.time)} · ${y.html.replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim()}`};};
+  const all=L.map(seg).filter(Boolean),dur=all.reduce((s,q)=>s+q.b-q.a,0);
+  const base=(S[S.my].name.replace(/^(HC|HK|SK|TJ)\s+/,'')+'_'+(S.date||today()));
+  openSheet(`<h3>✂️ Vystřihnout video</h3><div class="sub">Video se vytvoří přehráním vybraného úseku – trvá tak dlouho jako samotný výstřižek. Pak ho jedním klepnutím pošleš třeba přes WhatsApp.</div>
+    ${x&&seg(x)?`<button class="btn pri" id="cl1">Vybraná akce <small>(${Math.round(seg(x).b-seg(x).a)} s)</small></button>`:''}
+    ${all.length>1?`<button class="btn" id="clA">Sestřih všech v seznamu – ${all.length}× <small>(${mmss(dur)})</small></button>`:''}
+    <div class="sub" style="margin-top:10px">Od aktuálního místa ve videu (${mmss(v.currentTime)}):</div>
+    <div class="grid2" style="grid-template-columns:repeat(3,1fr)"><button class="btn" data-cld="10">10 s</button><button class="btn" data-cld="20">20 s</button><button class="btn" data-cld="30">30 s</button></div>
+    <label class="chk" style="margin-top:8px"><input type="checkbox" id="clLb" checked> Popisek akce v obraze (první 3 s)</label>
+    <div class="sact"><button class="btn" id="clX">Zrušit</button></div>`,'#d7141a');
+  $('#sheetOv')&&($('#sheetOv').style.zIndex=450);
+  const lb=s=>$('#clLb').checked?s:s.map(q=>({...q,l:''}));
+  $('#cl1')&&($('#cl1').onclick=()=>{const s=lb([seg(x)]);closeSheet();clipRecord(s,base+'_'+PER_LABEL[x.per].replace('.','')+'_'+mmss(x.time).replace(':','-'));});
+  $('#clA')&&($('#clA').onclick=()=>{if(dur>600&&!confirm('Sestřih bude dlouhý '+mmss(dur)+' min. Pokračovat?'))return;const s=lb(all);closeSheet();clipRecord(s,base+'_sestrih');});
+  document.querySelectorAll('[data-cld]').forEach(b=>b.onclick=()=>{const a=v.currentTime,d=+b.dataset.cld;closeSheet();clipRecord([{a,b:Math.min(a+d,v.duration||a+d),l:''}],base+'_'+mmss(a).replace(':','-'));});
+  $('#clX').onclick=closeSheet;
+}
+
 function closeVideo(){const v=vEl();if(v)v.pause();$('#vidv')&&$('#vidv').classList.remove('on');document.body.classList.remove('vopen');}
 function vRenderList(){
   VID.list=VID.f.type==='shf'?vShifts():vList();const L=VID.list,synced=vState().pts.length>0;
