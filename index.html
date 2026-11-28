@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};window.PWA_VER="2026-11-28 13:07";
+  window.PWA={owner:OWNER_EMAIL};window.PWA_VER="2026-11-28 13:12";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -189,6 +189,8 @@ body.plmode #nav [data-v=game],body.plmode #nav [data-v=stats],body.plmode #nav 
 #vidv .rvhint{color:#6b7280;font-size:11.5px;margin-top:8px}
 body.vrev #vidv .vctl{display:none}
 @media (pointer:coarse){#vidv .rvhint{display:none}}
+body.ro #impBtn{display:none!important}
+body.emb #clCard{display:none}
 </style>
 <style>
 :root{--fc:"Roboto Condensed","Arial Narrow",sans-serif;
@@ -856,8 +858,8 @@ body{overflow-x:hidden}
       <button class="btn pri" id="embBtn">📄 Vytvořit soubor pro trenéra</button>
       <div class="hint" id="embInfo"></div>
     </div>
-    <div class="card ownonly">
-      <h2>Sdílení s trenérem</h2>
+    <div class="card" id="clCard">
+      <h2>Cloud a přístup</h2>
       <div id="clStat" class="clst"></div>
       <div id="bkStat" class="clst" style="margin-top:8px"></div>
       <details class="bulk ownonly"><summary>Jak dát přístup trenérovi</summary>
