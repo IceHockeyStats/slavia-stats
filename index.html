@@ -117,6 +117,20 @@ body.vopen{overflow:hidden}
 #vidv .vctl button{font-size:17px}
 @media (max-width:899px) and (orientation:portrait){#vidv .vleft{position:sticky;top:0;z-index:2;background:#0b0c0f}}
 #vidv .vctl{flex-wrap:nowrap;gap:4px}#vidv .vctl button{flex:1 1 0;min-width:0;padding:0;font-size:14px}#vidv .vctl #vCut{flex:1.6 1 0;font-size:13px}
+body.sn .crow,body.sn .clock-btns,body.sn #pad,body.sn #ice,body.sn #last,body.sn #penbar{display:none!important}
+.somid{display:none;font:700 15px/1.15 var(--fc,inherit);text-align:center;letter-spacing:.02em;color:#f5a524;padding:10px 4px}
+body.sn .somid{display:block}
+.pb.snb{font-size:12px}
+.sobox h2{margin-bottom:8px}
+.sorow{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line,#22252c);border-left:4px solid var(--c);padding-left:10px;margin-bottom:6px}
+.sorow .sog2{font-size:26px;font-weight:800}
+.sodots{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
+.sod{min-width:40px;height:40px;border-radius:10px;border:1px solid #2a2d35;background:#1b1d23;color:#fff;font-weight:800;font-size:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.sod small{font-size:10px;font-weight:600;color:#cfd3da}.sod.g{background:#17452f;border-color:#256b49}.sod.m{background:#2a1416;border-color:#5a2a2e}
+.sowin{margin:10px 0;font-size:14px}
+.tsb{margin-left:10px;font-size:12px;padding:4px 8px;border-radius:8px;border:1px solid #5a3f0c;background:transparent;color:#f5a524;font-weight:700}.tsb.on{background:#f5a524;color:#1a1200}
+#pkPS.on{background:#f5a524;color:#1a1200;border-color:#f5a524}
+.sit.ts{background:#5a3f0c;color:#ffd38a}
 </style>
 <style>
 :root{--fc:"Roboto Condensed","Arial Narrow",sans-serif;
@@ -696,6 +710,7 @@ body{overflow-x:hidden}
       <div class="tm"><div class="nm" id="hN"></div><div class="sc" id="hS">0</div><div class="sog" id="hSog"></div></div>
       <div class="mid">
         <div class="crow"><button class="adj" data-adj="-1" aria-label="Ubrat sekundu">−</button><button class="clock" id="clock">20:00</button><button class="adj" data-adj="1" aria-label="Přidat sekundu">+</button></div>
+        <div class="somid">Samostatné<br>nájezdy</div>
         <div class="clock-btns">
           <button class="cb main" id="clkBtn">▶ Start</button>
         </div>
@@ -707,6 +722,7 @@ body{overflow-x:hidden}
 
   <!-- ZÁPAS -->
   <section class="view on" id="v-game">
+    <div id="soBox"></div>
     <div class="pad" id="pad"></div>
     <div class="icep" id="ice"></div>
     <div class="last" id="last"></div>
@@ -879,7 +895,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const KEY=EMB?'hokej-stat-trener':'hokej-stat-v1';
 const TEAMS=['home','away'];
 const other=t=>t==='home'?'away':'home';
-const PER_LABEL={1:'1.',2:'2.',3:'3.',4:'P'};
+const PER_LABEL={1:'1.',2:'2.',3:'3.',4:'P',5:'SN'};
 const PEN_REASONS=['Hákování','Podrážení','Sekání','Držení','Držení hole','Krosček','Vysoká hůl','Bránění ve hře','Hrubost','Napadení zezadu','Nedovolené bránění','Kopnutí','Zdržování hry','Příliš mnoho hráčů','Nesportovní chování','Bitka','Jiné'];
 
 const EVT={
@@ -972,7 +988,7 @@ function evalPending(){ // vyhodnotí střídání ukončená během přerušen�
 }
 function iceAt(t,per,tt){return [...new Set((S.shiftLog[t]||[]).filter(x=>x.per===per&&x.s<=tt&&(x.e==null||tt<x.e)).map(x=>x.n))].filter(n=>pInfo(t,n)?.pos!=='G'&&S.goalie[t]!==n);}
 // +/- u gólu = bruslaři na ledě při gólu (e.ice, odvozeno ze střídání); starší záznamy bez e.ice používají e.plus/e.minus
-function pmOf(e,side){if(e.type!=='goal')return [];if(e.ice&&e.ice[side])return e.ice[side];return (side===e.team?e.plus:e.minus)||[];}
+function pmOf(e,side){if(e.type!=='goal'||e.ps)return [];if(e.ice&&e.ice[side])return e.ice[side];return (side===e.team?e.plus:e.minus)||[];}
 function rebuildIce(t,pers){S.events.forEach(e=>{if(e.ice&&e.tt!=null&&(!pers||pers.includes(e.per)))e.ice[t]=iceAt(t,e.per,e.tt);});}
 function flush(){
   if(S.logV){recalcToi();return;}
@@ -1003,7 +1019,7 @@ async function toggleClock(){
 }
 function setPeriod(p){stopClock();evalPending();
   if(S.logV){const now=nowT();TEAMS.forEach(t=>(S.shiftLog[t]||[]).forEach(x=>{if(x.e==null&&x.per===S.period){x.e=Math.max(x.s,now);x.pe=1;}}));}
-  S.period=p;save();flush();renderClock();renderPeriods();}
+  S.period=p;if(p===5&&!S.so)S.so={att:[]};save();flush();renderClock();renderPeriods();renderSO();}
 function renderClock(){
   const rem=perLen(S.period)-elNow();
   const c=$('#clock');c.textContent=mmss(Math.ceil(rem));c.classList.toggle('run',S.clock.running);
@@ -1104,12 +1120,19 @@ function startEvent(type,team){
      ice:{home:S.onIce.home.filter(n=>!isGk('home',n)),away:S.onIce.away.filter(n=>!isGk('away',n))}};
   // zastavená hra: na ledě jsou ti, kdo hráli v okamžiku zastavení (střídání během přerušení se nepočítá)
   if(S.logV&&!S.clock.running&&F.tt>0){syncShifts();F.tt=Math.max(0,F.tt-.05);F.ice={home:iceAt('home',F.per,F.tt),away:iceAt('away',F.per,F.tt)};}
+  F.allSteps=steps.slice();
   if(!steps.length){commit();return;}
   if(type==='goal'){F.d.plus=[...F.ice[team]];F.d.minus=[...F.ice[other(team)]];}
   F.d.min=2;F.d.reason='';
   if(F.steps[0].k==='plus')F.d.plus=F.d.plus||[];
   renderStep();
 }
+// trestné střílení: bez asistencí a bez +/-
+function psToggle(){if(!F)return;F.d.ps=!F.d.ps;const k=F.steps[F.i]&&F.steps[F.i].k;
+  F.steps=(F.allSteps||F.steps).filter(x=>!F.d.ps||!['a1','a2','plus','minus'].includes(x.k));
+  let i=F.steps.findIndex(x=>x.k===k);if(i<0)i=Math.min(F.i,F.steps.length-1);F.i=Math.max(0,i);
+  if(F.d.ps){F.d.a1='';F.d.a2='';}toast(F.d.ps?'Trestné střílení – bez asistencí a +/-':'Běžná střela');
+  if(!F.steps.length){commit();return;}renderStep();}
 function pickNum(num){
   if(!F)return;const st=F.steps[F.i];
   num=String(num).replace(/\D/g,'');if(!num)return;
@@ -1153,11 +1176,12 @@ function renderStep(sheet){
      </div>`;
   }
   const n=F.steps.length;
-  openSheet(`<h3><span class="dot" style="background:${c};width:12px;height:12px"></span>${EVT[F.type].lbl}<span style="margin-left:auto;font-size:15px;color:var(--mut)">${PER_LABEL[F.per]} tř. ${mmss(F.time)}</span></h3>
+  openSheet(`<h3><span class="dot" style="background:${c};width:12px;height:12px"></span>${EVT[F.type].lbl}${['goal','shot','miss'].includes(F.type)?`<button class="tsb ${F.d.ps?'on':''}" id="sPS">Trestné střílení</button>`:''}<span style="margin-left:auto;font-size:15px;color:var(--mut)">${PER_LABEL[F.per]} tř. ${mmss(F.time)}</span></h3>
     ${n>1?`<div class="steps">${F.steps.map((_,i)=>`<i class="${i<=F.i?'on':''}"></i>`).join('')}</div>`:''}
     <div class="sub">${st.l}</div>${body}`,c);
 
   const pick=pickNum;
+  $('#sPS')&&($('#sPS').onclick=psToggle);
   document.querySelectorAll('.sheet .pp').forEach(b=>b.onclick=()=>pick(b.dataset.n));
   document.querySelectorAll('[data-fo]').forEach(r=>r.onclick=()=>{const[id,side]=r.dataset.fo.split('|');foPicked(+id,side);});
   document.querySelectorAll('[data-fw]').forEach(b=>b.onclick=()=>foPicked(null,null,b.dataset.fw==='my'?S.my:other(S.my)));
@@ -1189,7 +1213,8 @@ function back(){
 function commit(){
   const d=F.d,e={id:S.seq++,type:F.type,team:F.team,per:F.per,time:F.time,p:d.p||''};
   if(d.loc)e.loc=d.loc;
-  if(F.type==='goal'){e.a1=d.a1||'';e.a2=d.a1?(d.a2||''):'';e.plus=S.mode==='both'||F.team===S.my?(d.plus||[]):[];e.minus=S.mode==='both'||F.team!==S.my?(d.minus||[]):[];}
+  if(d.ps&&['goal','shot','miss'].includes(F.type))e.ps=true;
+  if(F.type==='goal'){e.a1=d.ps?'':d.a1||'';e.a2=d.ps?'':d.a1?(d.a2||''):'';e.plus=S.mode==='both'||F.team===S.my?(d.plus||[]):[];e.minus=S.mode==='both'||F.team!==S.my?(d.minus||[]):[];}
   if(F.type==='goal'||F.type==='shot')e.gk=S.goalie[other(F.team)]||'';
   if(['goal','shot','miss','block'].includes(F.type)&&F.ice){e.ice=F.ice;if(S.logV)e.tt=F.tt;}
   if(F.type==='goal'&&e.ice){const has=k=>F.steps.some(x=>x.k===k);if(has('plus'))e.ice[F.team]=[...(d.plus||[])];if(has('minus'))e.ice[other(F.team)]=[...(d.minus||[])];delete e.plus;delete e.minus;}
@@ -1306,8 +1331,8 @@ function sim(){
   for(const e of evs){
     const T=absT(e.per,e.time);exp(T);
     const t=e.team,o=other(t),nt=5-Math.min(2,act[t].length),no=5-Math.min(2,act[o].length);
-    str[e.id]=nt>no?'PP':nt<no?'SH':'';nums[e.id]={[t]:nt,[o]:no};
-    if(e.type==='goal'&&nt>no){
+    str[e.id]=e.ps?'PS':nt>no?'PP':nt<no?'SH':'';nums[e.id]={[t]:nt,[o]:no};
+    if(e.type==='goal'&&!e.ps&&nt>no){
       const m=act[o].filter(x=>x.minor).sort((a,b)=>a.end-b.end)[0];
       if(m){if(m.dbl&&m.end-T>120){m.end=T+120;m.dbl=false;}else{m.end=T;act[o].splice(act[o].indexOf(m),1);}}
     }
@@ -1341,7 +1366,7 @@ function calc(){
   function gk(t,n){if(!n)return null;return GK[t][n]||(GK[t][n]={n,SA:0,GA:0,P:{1:{SA:0,GA:0},2:{SA:0,GA:0},3:{SA:0,GA:0},4:{SA:0,GA:0}}});}
   const{str,nums}=sim();
   // vyrovnaný stav (5 na 5, 4 na 4, 3 na 3), bez situací s hráčem navíc místo brankáře
-  const is55=e=>{const n=nums[e.id];if(!n||n.home!==n.away)return false;
+  const is55=e=>{const n=nums[e.id];if(e.ps||!n||n.home!==n.away)return false;
     if(e.ice&&TEAMS.some(t=>e.ice[t]&&e.ice[t].length>n[t]))return false;return true;};
   for(const e of S.events){
     if(e.type==='goal'){if(str[e.id]==='PP'){T[e.team].PPG++;T[other(e.team)].PPGA++;}if(str[e.id]==='SH')T[e.team].SHG++;}
@@ -1372,9 +1397,9 @@ const pct=(a,b)=>b?(100*a/b).toFixed(1).replace('.',',')+' %':'–';
 function evText(e){
   const t=e.team,o=other(t),L=n=>esc(pLbl(t,n));
   switch(e.type){
-    case 'goal':{if(!e.p)return `<b>GÓL</b> ${esc(S[t].name)}`;const as=[e.a1,e.a2].filter(Boolean).map(L).join(', ');return `<b>GÓL</b> ${L(e.p)||'neznámý'}${as?` <small>(${as})</small>`:' <small>(bez asistence)</small>'}`;}
-    case 'shot':return `Střela na branku ${L(e.p)}`;
-    case 'miss':return `Střela mimo ${L(e.p)}`;
+    case 'goal':{if(e.ps)return `<b>GÓL</b> z trestného střílení ${e.p?L(e.p):esc(S[t].name)}`;if(!e.p)return `<b>GÓL</b> ${esc(S[t].name)}`;const as=[e.a1,e.a2].filter(Boolean).map(L).join(', ');return `<b>GÓL</b> ${L(e.p)||'neznámý'}${as?` <small>(${as})</small>`:' <small>(bez asistence)</small>'}`;}
+    case 'shot':return `${e.ps?'Trestné střílení – zákrok':'Střela na branku'} ${L(e.p)}`;
+    case 'miss':return `${e.ps?'Trestné střílení – mimo':'Střela mimo'} ${L(e.p)}`;
     case 'block':return e.p?`Blok ${L(e.p)}${e.sh?` <small>(střela ${esc(pLbl(o,e.sh))})</small>`:''}`:`Zblokovaná střela ${esc(pLbl(o,e.sh))}`;
     case 'hit':return `Hit ${L(e.p)}`;
     case 'fo':if(!e.p&&e.opp)return `Prohrané buly ${esc(pLbl(o,e.opp))}`;return `Vyhrané buly ${L(e.p)}${e.opp?` <small>vs ${esc(pLbl(o,e.opp))}</small>`:''}`;
@@ -1387,11 +1412,11 @@ function applyColors(){document.documentElement.style.setProperty('--home',S.hom
 function renderBoard(T){
   const sn=x=>x.replace(/^(HC|HK|SK|TJ|HSC)\s+/i,'');$('#hN').textContent=sn(S.home.name);$('#aN').textContent=sn(S.away.name);
   $('#hN').style.color=S.home.color;$('#aN').style.color=S.away.color;
-  $('#hS').textContent=T.home.G;$('#aS').textContent=T.away.G;
+  const F2=fsc(T);$('#hS').textContent=F2.home;$('#aS').textContent=F2.away;
   $('#hSog').textContent='Střely '+T.home.SOG;$('#aSog').textContent='Střely '+T.away.SOG;
 }
 function renderPeriods(){
-  $('#periods').innerHTML=[1,2,3,4].map(p=>`<button class="pb ${S.period===p?'on':''}" data-p="${p}">${p<4?p+'.':'P'}</button>`).join('');
+  $('#periods').innerHTML=[1,2,3,4,5].map(p=>`<button class="pb ${S.period===p?'on':''} ${p===5?'snb':''}" data-p="${p}" ${p===5?'title="Samostatné nájezdy"':''}>${p<4?p+'.':p===4?'P':'SN'}</button>`).join('');
   document.querySelectorAll('.pb').forEach(b=>b.onclick=()=>setPeriod(+b.dataset.p));
 }
 function renderPad(T){
@@ -1465,7 +1490,7 @@ function renderIce(){
   $('#ice').style.setProperty('--c',c);
   $('#ice').classList.toggle('picking',!!PK);$('#ice').classList.toggle('multi',!!(PK&&PK.multi));
   const head=PK?`<div class="iceh pickbar"><div class="pq"><b>${EVT[F.type].lbl}${S.mode==='both'||F.team!==S.my?' · '+esc(S[F.team].name):''}</b><span>${PK.l}${PK.multi?` <i>(${selArr.length})</i>`:''}</span></div>
-      ${F.i?'<button class="ub" id="pkBack">‹</button>':''}<button class="ub" id="pkMore">Jiný…</button>
+      ${['goal','shot','miss'].includes(F.type)?`<button class="ub ${F.d.ps?'on':''}" id="pkPS" title="Trestné střílení">TS</button>`:''}${F.i?'<button class="ub" id="pkBack">‹</button>':''}<button class="ub" id="pkMore">Jiný…</button>
       ${PK.multi?'<button class="ub ok" id="pkNext">Hotovo</button>':PK.opt?'<button class="ub" id="pkSkip">Přeskočit</button>':''}
       <button class="ub" id="pkX">✕</button></div>`:null;
   $('#ice').innerHTML=(head||'')+`<div class="iceh" ${PK?'style="display:none"':''}><b>Na ledě</b><span class="cnt ${sk>5?'bad':''} ${!gIn&&ros.some(p=>p.pos==='G')?'nogk':''}">${sk}${gIn?'+B':' · bez brankáře'}</span>
@@ -1477,6 +1502,7 @@ function renderIce(){
         <div class="lr"><span class="ll g">B</span>${gks.length?gks.map(p=>ch(p.n)).join(''):ch('')}${gks.length<2?'<span></span>':''}</div></div></div>`
       :`<div class="icemsg">Nastav formace v záložce Sestava – pak budou hráči seřazení po lajnách.</div>`}
     ${!anyLine?`<div class="ext">${sortRoster([...ros]).map(p=>ch(p.n)).join('')}</div>`:''}`}`;
+  $('#pkPS')&&($('#pkPS').onclick=psToggle);
   document.querySelectorAll('#ice [data-ice]').forEach(b=>b.onclick=()=>{const[t,n]=b.dataset.ice.split('|');if(F&&F.panel)pickNum(n);else toggleIce(t,n);});
   document.querySelectorAll('#ice [data-unit]').forEach(b=>b.onclick=()=>{const[t,k,i]=b.dataset.unit.split('|');
     if(F&&F.panel){if(!PK.multi)return;const u=unitPl(t,S.lines[t][k][+i]),a=F.d[PK.k],all=u.every(n=>a.includes(n));
@@ -1552,10 +1578,11 @@ function renderEdit(){
   const tl=d.type==='fo'?'Buly vyhrál':'Tým';
   const SHT=['goal','shot','miss','block'];
   if(SHT.includes(d.type))f+=`<div class="f"><label>Typ</label><div class="possel">${SHT.map(x=>`<button data-ety="${x}" class="${d.type===x?'on':''}">${{goal:'Gól',shot:'Na branku',miss:'Mimo',block:'Zblokovaná'}[x]}</button>`).join('')}</div></div>`;
+  if(['goal','shot','miss'].includes(d.type))f+=`<label class="chk" style="margin:4px 0 10px"><input type="checkbox" id="ePS" ${d.ps?'checked':''}> Trestné střílení <small style="color:var(--mut)">(bez asistencí a +/-)</small></label>`;
   f+=`<div class="f"><label>${d.type==='block'?'Blokoval':tl}</label><div class="possel">${TEAMS.map(x=>`<button data-etm="${x}" class="${t===x?'on':''}">${esc(S[x].name)}</button>`).join('')}</div></div>`;
   f+=`<div class="grid2" style="grid-template-columns:1.3fr 1fr"><div class="f"><label>Třetina</label><div class="possel">${[1,2,3,4].map(p=>`<button data-eper="${p}" class="${d.per===p?'on':''}">${PER_LABEL[p]}</button>`).join('')}</div></div>
      <div class="f"><label>Čas od začátku třetiny</label><input id="eTm" value="${mmss(d.time)}" inputmode="numeric"></div></div>`;
-  if(d.type==='goal'){f+=pf('p','Střelec',t)+pf('a1','1. asistence',t)+(d.a1?pf('a2','2. asistence',t):'');}
+  if(d.type==='goal'){f+=pf('p','Střelec',t)+(d.ps?'':pf('a1','1. asistence',t)+(d.a1?pf('a2','2. asistence',t):''));}
   if(d.type==='shot'||d.type==='miss')f+=pf('p','Střelec',t);
   if(d.type==='block')f+=pf('p','Kdo zblokoval',t)+pf('sh','Čí střela byla zblokována',o);
   if(d.type==='hit')f+=pf('p','Hráč',t);
@@ -1571,6 +1598,7 @@ function renderEdit(){
     if(d.type==='fo'){[d.p,d.opp]=[d.opp||'',d.p||''];if(d.zh)d.zh=d.zh;}
     else{d.p='';d.a1='';d.a2='';d.sh='';if('gk'in d)d.gk=nt===S.my?'':S.goalie[S.my]||'';}
     d.team=nt;renderEdit();});
+  $('#ePS')&&($('#ePS').onchange=ev=>{keepT();if(ev.target.checked){d.ps=true;if(d.type==='goal'){d.a1='';d.a2='';}}else delete d.ps;renderEdit();});
   document.querySelectorAll('[data-ety]').forEach(b=>b.onclick=()=>{keepT();convType(d,b.dataset.ety);renderEdit();});
   document.querySelectorAll('[data-eper]').forEach(b=>b.onclick=()=>{keepT();d.per=+b.dataset.eper;renderEdit();});
   document.querySelectorAll('[data-ep]').forEach(b=>b.onclick=()=>{keepT();const[k,tm]=b.dataset.ep.split('|');pickEdP(k,tm);});
@@ -1596,7 +1624,7 @@ function convType(d,nt){
   if(d.type===nt)return;
   const att=d.type==='block'?other(d.team):d.team,shooter=(d.type==='block'?d.sh:d.p)||'';
   d.type=nt;
-  if(nt==='block'){d.team=other(att);d.sh=shooter;d.p='';}else{d.team=att;d.p=shooter;delete d.sh;}
+  if(nt==='block'){d.team=other(att);d.sh=shooter;d.p='';delete d.ps;}else{d.team=att;d.p=shooter;delete d.sh;}
   if(nt==='goal'){d.a1=d.a1||'';d.a2=d.a2||'';}else{delete d.a1;delete d.a2;delete d.plus;delete d.minus;}
   if(nt==='goal'||nt==='shot'){if(!d.gk){d.gk='';fillGk({home:S.home,away:S.away,events:[d],shiftLog:S.shiftLog});if(!d.gk)d.gk=S.goalie[other(att)]||'';}}else delete d.gk;
 }
@@ -1732,11 +1760,13 @@ function renderGoals(){
     const mine=S.mode==='both'||t===S.my;
     return `<div class="gi" style="--c:${S[t].color}">
       <div class="gh"><span class="gs">${sc.home}:${sc.away}</span><span class="gt">${PER_LABEL[e.per]} tř. ${mmss(e.time)}</span>
-        <span class="sit ${st==='PP'?'pp':st==='SH'?'sh':''}">${st==='PP'?'PP ':st==='SH'?'SH ':''}${sit}</span></div>
+        <span class="sit ${st==='PP'?'pp':st==='SH'?'sh':st==='PS'?'ts':''}">${st==='PS'?'Trestné střílení':(st==='PP'?'PP ':st==='SH'?'SH ':'')+sit}</span></div>
       <div class="gw"><b>${mine?(e.p?esc(pLbl(t,e.p,1)):'Neznámý střelec'):esc(S[t].name)}</b>${mine?`<small>${as?'Asistence: '+as:'bez asistence'}</small>`:''}</div>
-      ${(S.mode==='both'||t===S.my)?`<div class="gpm">${st==='PP'?`<span class="pm nz" title="Na ledě – v přesilovce se +/- nepočítá">●</span>${pl(t,ord((e.ice&&e.ice[t])||[],[e.p,e.a1,e.a2]))}`:`<span class="pm plus">+</span>${pl(t,ord(pmOf(e,t),[e.p,e.a1,e.a2]))}`}</div>`:''}
-      ${(S.mode==='both'||o===S.my)?`<div class="gpm">${st==='PP'?`<span class="pm nz" title="Na ledě – v oslabení se +/- nepočítá">●</span>${pl(o,ord((e.ice&&e.ice[o])||[]))}`:`<span class="pm minus">−</span>${pl(o,ord(pmOf(e,o)))}`}</div>`:''}
+      ${st==='PS'?'':(S.mode==='both'||t===S.my)?`<div class="gpm">${st==='PP'?`<span class="pm nz" title="Na ledě – v přesilovce se +/- nepočítá">●</span>${pl(t,ord((e.ice&&e.ice[t])||[],[e.p,e.a1,e.a2]))}`:`<span class="pm plus">+</span>${pl(t,ord(pmOf(e,t),[e.p,e.a1,e.a2]))}`}</div>`:''}
+      ${st==='PS'?'':(S.mode==='both'||o===S.my)?`<div class="gpm">${st==='PP'?`<span class="pm nz" title="Na ledě – v oslabení se +/- nepočítá">●</span>${pl(o,ord((e.ice&&e.ice[o])||[]))}`:`<span class="pm minus">−</span>${pl(o,ord(pmOf(e,o)))}`}</div>`:''}
     </div>`;}).join(''):'<div class="empty">Zatím žádné góly.</div>';
+  const w=soWin();if(w){const g=soGoals();$('#goalList').insertAdjacentHTML('beforeend',`<div class="gi" style="--c:${S[w].color}"><div class="gh"><span class="gs">${sc.home+(w==='home'?1:0)}:${sc.away+(w==='away'?1:0)}</span><span class="gt">Samostatné nájezdy ${g.home}:${g.away}</span></div>
+    <div class="gw"><b>Rozhodující nájezdy vyhrál ${esc(S[w].name)}</b><small>${S.so.att.filter(a=>a.g).map(a=>esc(S[a.team].name.replace(/^(HC|HK|SK|TJ)\s+/,''))+(a.p?' #'+esc(a.p):'')).join(', ')}</small></div></div>`);}
 }
 let foPl='';
 // buly podle situace × pásma z pohledu týmu t (volitelně jen hráč n)
@@ -2056,9 +2086,51 @@ $('#perLen').onchange=e=>{S.periodLen=Math.max(1,+e.target.value||20);save();ren
 $('#minSh').onchange=e=>{S.minShift=+e.target.value;save();toast(S.minShift?'Střídání kratší než '+S.minShift+' s se nezapočítají':'Započítá se každé střídání');};
 $('#otLen').onchange=e=>{S.otLen=Math.max(1,+e.target.value||5);save();renderClock();};
 
+
+/* ================= SAMOSTATNÉ NÁJEZDY ================= */
+// nájezdy se nepočítají do statistik hráčů ani brankářů; vítěz dostane do skóre +1 gól
+function soGoals(st){const s=(st||S).so,g={home:0,away:0};((s&&s.att)||[]).forEach(a=>{if(a.g)g[a.team]++;});return g;}
+function soWin(st){st=st||S;if(!st.so||!(st.so.att||[]).length)return null;const g=soGoals(st);return g.home>g.away?'home':g.away>g.home?'away':null;}
+function fsc(T,st){const w=soWin(st);return{home:T.home.G+(w==='home'?1:0),away:T.away.G+(w==='away'?1:0),so:!!w};}
+function renderSO(){
+  const on=S.period===5;document.body.classList.toggle('sn',on);
+  const box=$('#soBox');if(!box)return;
+  if(!on){box.innerHTML='';return;}
+  if(!S.so)S.so={att:[]};
+  const g=soGoals(),w=soWin(),my=S.my,one=S.mode==='one';
+  const row=t=>{const L=S.so.att.map((a,i)=>({a,i})).filter(x=>x.a.team===t);
+    return `<div class="sorow" style="--c:${S[t].color}"><b>${esc(S[t].name)}</b><span class="sog2">${g[t]}</span>
+      <div class="sodots">${L.map(({a,i})=>`<button class="sod ${a.g?'g':'m'}" data-sod="${i}" title="Smazat">${a.g?'✓':'✗'}${a.p?`<small>#${esc(a.p)}</small>`:''}</button>`).join('')||'<span class="mut">zatím žádný</span>'}</div></div>`;};
+  box.innerHTML=`<div class="card sobox"><h2>Samostatné nájezdy</h2>
+    ${row('home')}${row('away')}
+    <div class="sowin">${w?`🏆 Nájezdy vyhrál <b>${esc(S[w].name)}</b> – konečné skóre ${fsc(calc().T).home}:${fsc(calc().T).away} sn`:g.home===g.away&&S.so.att.length?'Nerozhodnuto – pokračují další nájezdy':'Zapiš každý nájezd. Pořadí týmů nevadí.'}</div>
+    <button class="btn pri" data-sot="${my}">+ Nájezd ${esc(S[my].name)}</button>
+    ${one?`<div class="grid2"><button class="btn" data-soq="g">✓ Soupeř dal</button><button class="btn" data-soq="m">✗ Soupeř nedal</button></div>`
+         :`<button class="btn" data-sot="${other(my)}">+ Nájezd ${esc(S[other(my)].name)}</button>`}
+    <div class="hint">Klepnutím na ✓/✗ nájezd smažeš. Nájezdy se nepočítají do statistik hráčů ani brankářů, vítěz dostane do skóre +1 gól (např. 3:2 sn).</div></div>`;
+  box.querySelectorAll('[data-sot]').forEach(b=>b.onclick=()=>soPick(b.dataset.sot));
+  box.querySelectorAll('[data-soq]').forEach(b=>b.onclick=()=>soAdd(other(my),'',b.dataset.soq==='g'));
+  box.querySelectorAll('[data-sod]').forEach(b=>b.onclick=()=>{const i=+b.dataset.sod,a=S.so.att[i];
+    S.so.att.splice(i,1);save();renderAll();toast('Nájezd smazán',()=>{S.so.att.splice(i,0,a);save();renderAll();});});
+}
+function soAdd(t,p,g){
+  const gt=other(t),gk=S.onIce[gt].find(n=>isGk(gt,n))||S.goalie[gt]||(S.lastGk&&S.lastGk[gt])||'';
+  S.so.att.push({team:t,p:p||'',g:!!g,gk});save();renderAll();
+}
+function soPick(t){
+  const ros=sortRoster(S[t].roster.filter(p=>p.pos!=='G'));let sel='';
+  const draw=()=>{openSheet(`<h3>Nájezd – ${esc(S[t].name)}</h3><div class="sub">Vyber střelce a výsledek.</div>
+    ${ros.length?`<div class="pgrid">${ros.map(p=>`<button class="pp ${sel===p.n?'sel':''}" data-son="${p.n}"><b>${p.n}</b><span>${esc(surname(p.name)||'')}</span></button>`).join('')}</div>`:''}
+    <div class="grid2" style="margin-top:10px"><button class="btn pri" id="soG">✓ Proměnil</button><button class="btn" id="soM">✗ Neproměnil</button></div>
+    <div class="sact"><button class="btn" id="soX">Zrušit</button></div>`,S[t].color);
+    document.querySelectorAll('[data-son]').forEach(b=>b.onclick=()=>{sel=sel===b.dataset.son?'':b.dataset.son;draw();});
+    $('#soG').onclick=()=>{closeSheet();soAdd(t,sel,true);};$('#soM').onclick=()=>{closeSheet();soAdd(t,sel,false);};$('#soX').onclick=closeSheet;};
+  draw();
+}
+
 function renderAll(skipSettings){
   applyColors();const R=calc();
-  renderBoard(R.T);renderPeriods();renderPad(R.T);renderIce();renderLast(R.str);if($('#log')&&$('#ov').classList.contains('on'))renderLog(R.str);renderPenbar();renderStats(R);renderPlayers(R);renderClock();
+  renderBoard(R.T);renderPeriods();renderPad(R.T);renderIce();renderLast(R.str);if($('#log')&&$('#ov').classList.contains('on'))renderLog(R.str);renderPenbar();renderStats(R);renderPlayers(R);renderClock();renderSO();
   if(!skipSettings){renderSettings();renderRoster();}
 }
 
@@ -2077,7 +2149,7 @@ document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{
 function csvCell(v){v=String(v??'');return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
 function buildCsv(){
   const R=calc(),L=[];const row=a=>L.push(a.map(csvCell).join(';'));
-  row(['Zápas',S.home.name+' – '+S.away.name,'Skóre',R.T.home.G+':'+R.T.away.G]);row([]);
+  row(['Zápas',S.home.name+' – '+S.away.name,'Skóre',fsc(R.T).home+':'+fsc(R.T).away+(fsc(R.T).so?' sn':'')]);row([]);
   row(['UDÁLOSTI']);row(['Třetina','Čas','Tým','Událost','Hráč','Asistence 1','Asistence 2','Soupeř (buly)','Trest min','Důvod','Brankář soupeře','Na ledě +','Na ledě −','Situace','X','Y','Buly pásmo (můj tým)','Buly bod']);
   const STR=sim().str;
   [...S.events].sort((a,b)=>a.per-b.per||a.time-b.time||a.id-b.id).forEach(e=>row([PER_LABEL[e.per],mmss(e.time),S[e.team].name,EVT[e.type].lbl,pLbl(e.team,e.p,1),pLbl(e.team,e.a1,1),pLbl(e.team,e.a2,1),pLbl(other(e.team),e.opp,1),e.min||'',e.reason||'',pLbl(other(e.team),e.gk,1),pmOf(e,e.team).join(' '),pmOf(e,other(e.team)).join(' '),e.type==='pen'?'':(STR[e.id]==='PP'?'přesilovka':STR[e.id]==='SH'?'oslabení':'plný počet'),e.loc?String(e.loc.x).replace('.',','):'',e.loc?String(e.loc.y).replace('.',','):'',e.zh?ZONE_L[S.my==='home'?e.zh:flipZ(e.zh)]:'',e.spot!=null?e.spot+1:'']));
@@ -2137,10 +2209,10 @@ function withState(st,fn){const o=S;S=st;try{return fn()}finally{S=o}}
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const fmtDate=d=>{if(!d)return '';const[y,m,x]=d.split('-');return (+x)+'. '+(+m)+'. '+y};
 function matchInfo(st){return withState(st,()=>{
-  const R=calc(),my=S.my,o=other(my),gf=R.T[my].G,ga=R.T[o].G,ot=S.events.some(e=>e.type==='goal'&&e.per===4);
+  const R=calc(),my=S.my,o=other(my),FS=fsc(R.T),gf=FS[my],ga=FS[o],so=FS.so,ot=!so&&S.events.some(e=>e.type==='goal'&&e.per===4);
   const res=gf>ga?'W':gf<ga?'L':'T';
-  return{R,my,o,gf,ga,ot,res,resL:res==='W'?(ot?'Vp':'V'):res==='L'?(ot?'Pp':'P'):'R',
-    title:`${S.home.name} ${R.T.home.G}:${R.T.away.G} ${S.away.name}`,myName:S[my].name};
+  return{R,my,o,gf,ga,ot,so,res,resL:res==='W'?(so?'Vsn':ot?'Vp':'V'):res==='L'?(so?'Psn':ot?'Pp':'P'):'R',
+    title:`${S.home.name} ${FS.home}:${FS.away}${so?' sn':''} ${S.away.name}`,myName:S[my].name};
 });}
 function snapshot(){flush();const st=clone(S);if(S.clock.running){st.clock.el[st.period]=elNow();st.clock.running=false;}delete st.archId;delete st.dirty;delete st.savedSig;return st;}
 const isPrep=a=>!(a.state&&a.state.events&&a.state.events.length);
@@ -2907,12 +2979,12 @@ function buildReport(){
   const D=repData(),{my,op,R,sh,fo,pers}=D,T=R.T,mi=matchInfo(S),c=S[my].color,oc='#4b5563';
   const PL=p=>p<4?p+'. třetina':'Prodloužení',PLs=p=>p<4?p+'. tř.':'Prodl.';
   const nm=t=>esc(S[t].name);
-  const head=(id,title)=>`<div class="rhd" id="${id}"><span class="sbadge"></span><span class="rhdm">${esc(fmtDate(S.date||today()))} · ${nm('home')} ${T.home.G}:${T.away.G} ${nm('away')}</span><h2>${title}</h2></div>`;
+  const head=(id,title)=>`<div class="rhd" id="${id}"><span class="sbadge"></span><span class="rhdm">${esc(fmtDate(S.date||today()))} · ${nm('home')} ${fsc(T).home}:${fsc(T).away}${fsc(T).so?' sn':''} ${nm('away')}</span><h2>${title}</h2></div>`;
   const per=pers.map(p=>`${T.home.byP[p].G}:${T.away.byP[p].G}`).join(', ');
   let h='';
   /* titulní strana */
   h+=`<section class="rsheet rcover" id="r-uvod"><div class="rcv-top"><span class="sbadge big"></span><div><div class="rkick">Zápasový report</div>
-    <div class="rtitle"><span style="color:${S.home.color==='#6b7280'?'#111':S.home.color}">${nm('home')}</span> <b>${T.home.G}:${T.away.G}</b> <span style="color:${S.away.color==='#6b7280'?'#111':S.away.color}">${nm('away')}</span></div>
+    <div class="rtitle"><span style="color:${S.home.color==='#6b7280'?'#111':S.home.color}">${nm('home')}</span> <b>${fsc(T).home}:${fsc(T).away}${fsc(T).so?' <small>sn</small>':''}</b> <span style="color:${S.away.color==='#6b7280'?'#111':S.away.color}">${nm('away')}</span></div>
     <div class="rsub">(${per}) · ${esc(fmtDate(S.date||today()))}${S.note?' · '+esc(S.note):''}</div></div></div>
     <div class="rtoc">${[['r-goly','Průběh zápasu – góly'],['r-tym','Statistika týmů'],['r-hraci','Statistika hráčů'],['r-formace','Statistiky formací'],['r-cas','Distribuce herního času'],['r-strely','Střely'],['r-hity','Hity a bloky'],['r-pojmy','Základní pojmy']].map(([a,l],i)=>`<a href="#${a}" data-rgo="${a}"><span>${l}</span><i></i><b>›</b></a>`).join('')}</div>
     <div class="rcv-sum">${[['Střely na branku',`${sh.home.tot.s}:${sh.away.tot.s}`],['Pokusy o střelu',`${sh.home.tot.a}:${sh.away.tot.a}`],['Buly',`${fo.home.W}:${fo.away.W}`],['Přesilovky',`${T.home.PPG}/${T.home.PPO} : ${T.away.PPG}/${T.away.PPO}`],['Corsi % (vyr. stav)',rpct(T[my].CF,T[my].CF+T[op].CF)],['Trestné minuty',`${T.home.PIM}:${T.away.PIM}`]].map(([l,v])=>`<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>
