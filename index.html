@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};window.PWA_VER="2026-11-28 04:42";
+  window.PWA={owner:OWNER_EMAIL};window.PWA_VER="2026-11-28 04:45";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -141,6 +141,7 @@ body.vopen #ov{z-index:450}body.vopen .toast{z-index:470}
 #vidv .vit.op{background:#ffffff08}
 #vidv .vtm{font-style:normal;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--tc);display:block;margin-bottom:1px}
 #vidv .vit.op .vtm{color:var(--tc)}
+.cldrag{border:2px dashed #3b82f6;border-radius:12px;padding:14px;text-align:center;margin:8px 0;cursor:grab;background:#1d3a6633;font-size:14px}.cldrag:active{cursor:grabbing}
 </style>
 <style>
 :root{--fc:"Roboto Condensed","Arial Narrow",sans-serif;
@@ -2896,13 +2897,18 @@ async function clipRecord(segs,name){
 }
 function clipShare(file,ext){
   const url=URL.createObjectURL(file),mb=(file.size/1048576).toFixed(1);
-  const canShare=navigator.canShare&&navigator.canShare({files:[file]});
+  const mob=/iP(hone|ad|od)|Android/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const canShare=mob&&navigator.canShare&&navigator.canShare({files:[file]}),chromium=!!window.chrome;
   openSheet(`<h3>Video je hotové</h3><div class="sub">${esc(file.name)} · ${mb} MB${ext==='webm'?'<br>⚠ Formát WebM – na iPhonu se nemusí přehrát. Pro WhatsApp je lepší vytvářet videa v Safari nebo v novém Chrome.':''}</div>
     <video src="${url}" controls playsinline style="width:100%;border-radius:10px;background:#000;max-height:40vh"></video>
     ${canShare?`<button class="btn pri" id="clS">📤 Poslat (WhatsApp, Zprávy…)</button>`:''}
     <a class="btn ${canShare?'':'pri'}" href="${url}" download="${esc(file.name)}" style="display:block;text-align:center;text-decoration:none">⬇️ Uložit video</a>
+    ${!mob?`${chromium?`<div class="cldrag" draggable="true" id="clDrag">🎬 <b>Přetáhni mě</b> do okna WhatsAppu (nebo do složky)</div>`:''}
+      <div class="grid2"><a class="btn" href="whatsapp://" style="text-align:center;text-decoration:none">Otevřít WhatsApp</a><a class="btn" href="https://web.whatsapp.com" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">WhatsApp Web</a></div>
+      <div class="hint">Na počítači WhatsApp v nabídce sdílení nebývá. ${chromium?'Video přetáhni do otevřeného chatu, nebo ho':'Video'} ulož a v chatu ho přidej přes 📎 → Fotky a videa.</div>`:''}
     <div class="sact"><button class="btn" id="clX">Zavřít</button></div>`,'#d7141a');
   $('#sheetOv')&&($('#sheetOv').style.zIndex=450);
+  const dg=$('#clDrag');if(dg)dg.ondragstart=ev=>{try{ev.dataTransfer.setData('DownloadURL',file.type+':'+file.name+':'+url);ev.dataTransfer.effectAllowed='copy';}catch(e){}};
   if(canShare)$('#clS').onclick=async()=>{try{await navigator.share({files:[file],title:file.name});}catch(e){}};
   $('#clX').onclick=()=>{closeSheet();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 }
