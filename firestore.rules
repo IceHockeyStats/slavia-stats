@@ -1,11 +1,11 @@
 rules_version = '2';
 // Pravidla přístupu k datům aplikace HC Slavia Praha – statistiky.
-// Správce (zapisuje zápasy): dmencl10@gmail.com
+// Správce (zapisuje zápasy): test@example.com
 // Prohlížet mohou e-maily, které správce přidá v aplikaci (Archiv → Přístup pro trenéry a hráče).
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null && request.auth.token.email != null && request.auth.token.email_verified == true; }
-    function isOwner() { return signedIn() && request.auth.token.email.lower() == 'dmencl10@gmail.com'; }
+    function isOwner() { return signedIn() && request.auth.token.email.lower() == 'test@example.com'; }
     function accPath() { return /databases/$(database)/documents/access/$(request.auth.token.email.lower()); }
     function isCoach() { return signedIn() && exists(accPath()) && get(accPath()).data.role == 'coach'; }
     function isPlayer(n) { return signedIn() && exists(accPath()) && get(accPath()).data.role == 'player' && get(accPath()).data.n == n; }

@@ -14,10 +14,10 @@
 <script id="pwashim">/* ===== Samostatná verze (PWA): náhrada prostředí Claude za Firebase ===== */
 (function(){
   const FB_CFG={apiKey:"AIzaSyAm76nSPT__Sll9eZpwKRTgx4x58bfZMJM",authDomain:"slavia-stats.firebaseapp.com",projectId:"slavia-stats",storageBucket:"slavia-stats.firebasestorage.app",messagingSenderId:"918348015717",appId:"1:918348015717:web:c9445a81324b961014fe8c"};
-  const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
+  const OWNER_EMAIL="test@example.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};window.PWA_VER="2026-11-28 13:00";
+  window.PWA={owner:OWNER_EMAIL};window.PWA_VER="2026-11-28 13:07";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -35,8 +35,16 @@
   PWA.user=PWA.fb.then(fb=>fb?new Promise(r=>{const un=fb.auth().onAuthStateChanged(u=>{un();r(u||null);});}):null);
   PWA.isOwner=u=>!!(u&&u.email&&u.emailVerified&&u.email.toLowerCase()===OWNER_EMAIL);
   // role přihlášeného (trenér / hráč) – hráč dostává jen svůj výřez dat (players/<číslo>/matches)
-  PWA.role=PWA.user.then(async u=>{if(!u||PWA.isOwner(u)||!u.email)return null;try{const fb=await PWA.fb;const d=await fb.firestore().doc('access/'+u.email.toLowerCase()).get();
-    if(!d.exists)return null;const a=d.data();if(a.role==='player'&&a.n)PWA.player=String(a.n);return a;}catch(e){return null;}});
+  PWA.role=PWA.user.then(async u=>{if(!u||PWA.isOwner(u)||!u.email)return null;
+    if(!u.emailVerified){PWA.acc='unverified';return null;}
+    try{const fb=await PWA.fb;const d=await fb.firestore().doc('access/'+u.email.toLowerCase()).get();
+      if(!d.exists){PWA.acc='none';return null;}const a=d.data();PWA.acc=a.role||'coach';if(a.role==='player'&&a.n)PWA.player=String(a.n);return a;}
+    catch(e){PWA.acc='denied';return null;}});
+  // srozumitelné vysvětlení, proč uživatel nevidí zápasy
+  PWA.whyDenied=()=>({unverified:['✉️','Nejdřív potvrď svůj e-mail.','Klikni na odkaz v e-mailu (zkontroluj i spam) a pak v Nastavení → Účet klepni na „Hotovo, potvrzeno“.'],
+    none:['🔒','Zatím nemáš přístup k zápasům.','Požádej správce, ať tvůj e-mail přidá v Archivu → Přístup pro trenéry a hráče (přesně tak, jak ses registroval).'],
+    denied:['⚙️','Přístup se nepodařilo ověřit.','Správce musí ve Firebase vložit aktuální pravidla (soubor firestore.rules) a publikovat je.']}[PWA.acc]||
+    ['🔒','Nemáš přístup ke sdíleným zápasům.','Pokud tě správce už přidal, musí ve Firebase vložit aktuální pravidla (firestore.rules).']);
   window.claude={use:async name=>{
     if(name==='downloads')return downloads;
     const fb=await PWA.fb;if(!fb)return null;
@@ -2625,7 +2633,7 @@ $('#shotSet').onclick=exportSet;
 const CL={db:null,user:null,canW:null,state:'init',cloud:{},q:Promise.resolve(),busy:0,err:'',firstOk:false};
 const isDemo=id=>String(id).startsWith('demo');
 function clStatus(){
-  document.body.classList.toggle('ro',!!EMB||(CL.canW===false&&CL.state==='ok'));
+  document.body.classList.toggle('ro',!!EMB||CL.canW===false);
   const el=$('#clStat');if(!el)return;
   const n=Object.keys(CL.cloud).length,ro=CL.canW===false;
   const m={
@@ -2633,7 +2641,7 @@ function clStatus(){
     loading:['☁','Připojuji ke sdíleným datům…',''],
     slow:['⚠️','Sdílená data zatím neodpovídají.','Zkouším to dál. Zápasy se zatím ukládají jen v tomto zařízení a nahrají se, až bude spojení.'],
     off:['📱','Data jsou jen v tomto zařízení.','Přihlas se (Nastavení → Účet), aby se zápasy zálohovaly a byly vidět i jinde.'],
-    err:CL.err==='permission-denied'?['🔒','Nemáš přístup ke sdíleným zápasům.','Požádej správce aplikace, ať přidá tvůj e-mail.']:['⚠️','Sdílená data teď nejsou dostupná.','Zápasy zůstávají v tomto zařízení. ('+CL.err+')'],
+    err:CL.err==='permission-denied'?PWA.whyDenied():['⚠️','Sdílená data teď nejsou dostupná.','Zápasy zůstávají v tomto zařízení. ('+CL.err+')'],
     ok:ro?['👁','Režim prohlížení',`Vidíš ${n} ${n===1?'zápas':n>1&&n<5?'zápasy':'zápasů'} týmu. Data spravuje ten, kdo je zapisuje – změny se sem nenahrají.`]
          :['☁',CL.busy?'Nahrávám do cloudu…':'Synchronizováno',`V cloudu ${n===1?'je':n>1&&n<5?'jsou':'je'} ${n} ${n===1?'zápas':n>1&&n<5?'zápasy':'zápasů'}. Uvidí je každý, komu dáš přístup níže.`]
   }[CL.state]||['☁','',''];
