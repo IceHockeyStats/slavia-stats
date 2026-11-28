@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-28 13:33";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-28 13:42";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -379,6 +379,7 @@ details.bulk summary{color:var(--mut);font-size:13px;cursor:pointer;padding:6px 
 .ai .tx{flex:1;min-width:0}
 .ai .tx b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ai .tx small{color:var(--mut)}
+.vlhelp{margin:6px 0 4px 18px;padding:0;color:var(--mut);font-size:14px;line-height:1.5}.vempty .btn{margin-top:8px}
 .ai .avs{color:var(--mut);font-weight:600;font-size:12px}.ai .asc{color:var(--txt);font-weight:700}
 #archQ{width:100%;box-sizing:border-box;margin:4px 0 6px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:inherit;font-size:15px}
 .ai .bt{display:flex;gap:6px}
@@ -2745,7 +2746,7 @@ function plSlice(st,n){
     events:ev,seq:st.seq,date:st.date,logV:st.logV,note:'',
     shiftLog:{[my]:(st.shiftLog&&st.shiftLog[my]||[]).filter(x=>x.n===n),[o]:[]},
     toi:{[my]:{[n]:(st.toi&&st.toi[my]||{})[n]||0},[o]:{}},shifts:{[my]:{[n]:(st.shifts&&st.shifts[my]||{})[n]||0},[o]:{}},
-    rt:st.rt||[],vid:st.vid?{pts:st.vid.pts||[],pre:st.vid.pre}:undefined,pl:n};
+    rt:st.rt||[],vid:st.vid?{pts:st.vid.pts||[],pre:st.vid.pre,link:st.vid.link}:undefined,pl:n};
   sl[my].roster=[{n:me.n,name:me.name,pos:me.pos}];
   if(st.so)sl.so={att:(st.so.att||[]).map(a=>({team:a.team,g:a.g,p:a.team===my&&a.p===n?n:'',gk:''}))};
   return sl;
@@ -2840,7 +2841,7 @@ function bkUI(){
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&BK.ready&&BK.t){clearTimeout(BK.t);BK.t=null;bkWrite();}});
 
 /* ================= VIDEO: přehrávání akcí ze zápasu ================= */
-const VID={url:null,name:'',idx:-1,list:[],cut:false,selMode:false,sel:new Map(),f:{type:'att',team:'',pl:'',plOn:false,per:'',sit:''},rate:1};
+const VID={url:null,remote:false,link:'',cors:null,name:'',idx:-1,list:[],cut:false,selMode:false,sel:new Map(),f:{type:'att',team:'',pl:'',plOn:false,per:'',sit:''},rate:1};
 const vEl=()=>$('#vVideo');
 const VPOST=4; // sekund po akci v režimu sestřihu
 function vState(){if(!S.vid)S.vid={pts:[],pre:5};if(!S.vid.pts)S.vid.pts=[];if(S.vid.pre==null)S.vid.pre=5;return S.vid;}
@@ -2898,18 +2899,35 @@ function vShifts(){
     return it(g.per,g.s,g.e,`Střídání <b>${F.join(', ')}</b>${D.length?` · <b>${D.join(', ')}</b>`:''} <small>${mmss(g.s)}</small>`);});
 }
 function vText(e){return evText(e).replace(/<b>GÓL<\/b>/,'<b>GÓL</b>');}
+function dbxUrl(u){u=(u||'').trim();if(!u)return '';try{const x=new URL(u);
+  if(/(^|\.)dropbox\.com$/.test(x.hostname)&&!/dropboxusercontent/.test(x.hostname)){x.hostname='dl.dropboxusercontent.com';x.searchParams.delete('dl');x.searchParams.delete('raw');}
+  return x.href;}catch(e){return '';}}
+function vUseLink(){const L=S.vid&&S.vid.link;if(!L)return;
+  if(VID.remote&&VID.link===L)return;
+  if(!VID.remote&&VID.url&&VID.name&&VID.name===S.vid.name)return; // pro tento zápas je vybraný soubor ze zařízení
+  if(VID.url&&!VID.remote)URL.revokeObjectURL(VID.url);
+  VID.url=dbxUrl(L);VID.remote=true;VID.link=L;VID.cors=null;VID.name='';}
+function vLinkSheet(){const cur=S.vid&&S.vid.link||'';
+  openSheet(`<h3>🔗 Video z Dropboxu</h3><div class="sub">Video se bude přehrávat přímo z odkazu – nikdo ho nemusí stahovat. Hráči a trenéři ho uvidí po otevření zápasu.</div>
+   <ol class="vlhelp"><li>Nahraj video do Dropboxu.</li><li>U souboru dej <b>Sdílet → Kopírovat odkaz</b> (přístup „kdokoli s odkazem“).</li><li>Odkaz vlož sem.</li></ol>
+   <input id="vLinkIn" type="url" placeholder="https://www.dropbox.com/scl/fi/…" value="${esc(cur)}" style="width:100%;box-sizing:border-box;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:inherit;font-size:15px;margin:8px 0">
+   <button class="btn pri" id="vLinkOk" style="width:100%">Uložit odkaz</button>${cur?'<button class="btn" id="vLinkDel" style="width:100%;margin-top:8px">Odebrat odkaz</button>':''}`);
+  $('#vLinkOk').onclick=()=>{const v=$('#vLinkIn').value.trim();if(!dbxUrl(v)){toast('Tohle nevypadá jako odkaz');return;}
+    vState().link=v;vSave(true);closeSheet();VID.link='';VID.remote=false;if(VID.url&&!/^blob:/.test(VID.url))VID.url=null;VID.name='';vUseLink();openVideo();toast('Odkaz uložen – video se přehrává z Dropboxu');};
+  const d=$('#vLinkDel');if(d)d.onclick=()=>{delete vState().link;vSave(true);closeSheet();if(VID.remote){VID.url=null;VID.remote=false;VID.link='';}openVideo();};}
 function openVideo(pre){
   if(pre)Object.assign(VID.f,pre);
-  vState();
+  vState();vUseLink();
+  const canLink=CL.canW!==false&&!EMB;
   let el=$('#vidv');
   if(!el){el=document.createElement('div');el.id='vidv';document.body.appendChild(el);}
   const my=S.my,ros=sortRoster(S[my].roster.filter(p=>p.pos!=='G'));
   el.innerHTML=`<div class="vtop"><button class="vx" id="vClose">✕</button><div class="vtt"><b>🎬 Video</b><small>${esc(matchInfo(S).title||'')}</small></div>
-      ${VID.url?`<button class="btn vpick" id="vRevB">🔍 Kontrola</button>`:''}<label class="btn vpick">${VID.url?'Jiné video':'Vybrat video'}<input type="file" id="vFile" accept="video/*,.mp4,.mov,.m4v,.mkv,.webm" hidden></label></div>
+      ${VID.url?`<button class="btn vpick" id="vRevB">🔍 Kontrola</button>`:''}${canLink?`<button class="btn vpick" id="vLinkB" title="Odkaz na video v Dropboxu">🔗</button>`:''}<label class="btn vpick">${VID.url?'Jiné video':'Vybrat video'}<input type="file" id="vFile" accept="video/*,.mp4,.mov,.m4v,.mkv,.webm" hidden></label></div>
     <div class="vwrap"><div class="vleft">
-      <div class="vplayer">${VID.url?`<video id="vVideo" src="${VID.url}" controls playsinline preload="metadata"></video>`:
-        `<div class="vempty"><div style="font-size:42px">🎬</div><b>Vyber video zápasu</b><small>Soubor z iPhonu (Soubory / Fotky) nebo z počítače. Video zůstane jen v tomto zařízení.${S.vid.name?`<br>Naposledy: ${esc(S.vid.name)}`:''}</small>
-          <label class="btn pri">Vybrat video<input type="file" id="vFile2" accept="video/*,.mp4,.mov,.m4v,.mkv,.webm" hidden></label></div>`}</div>
+      <div class="vplayer">${VID.url?`<video id="vVideo" src="${esc(VID.url)}" ${VID.remote&&VID.cors!==false?'crossorigin="anonymous"':''} controls playsinline preload="metadata"></video>`:
+        `<div class="vempty"><div style="font-size:42px">🎬</div><b>${canLink?'Vyber video zápasu':'Video k tomuto zápasu zatím není nahrané'}</b><small>${canLink?'Vlož odkaz z Dropboxu – pak se video přehraje všem bez stahování. Nebo vyber soubor z tohoto zařízení.':'Až správce přidá odkaz, přehraje se tady. Máš-li video staženo, můžeš vybrat soubor.'}${S.vid.name?`<br>Naposledy: ${esc(S.vid.name)}`:''}</small>
+          ${canLink?'<button class="btn pri" id="vLinkB2">🔗 Vložit odkaz z Dropboxu</button>':''}<label class="btn ${canLink?'':'pri'}">Vybrat soubor<input type="file" id="vFile2" accept="video/*,.mp4,.mov,.m4v,.mkv,.webm" hidden></label></div>`}</div>
       <div class="vctl">
         <button id="vPrev" title="Předchozí akce (↑)">◀◀</button><button id="vBack" title="−5 s (←)">−5</button><button id="vPlay" title="Pauza (mezerník)">▶︎❚❚</button><button id="vFwd" title="+5 s (→)">+5</button><button id="vNext" title="Další akce (↓)">▶▶</button>
         <button id="vRate" title="Rychlost (, .)">${VID.rate}×</button><button id="vCut" class="${VID.cut?'on':''}" title="Přehrát vybrané akce za sebou">Sestřih</button><button id="vClip" title="Vystřihnout a poslat">✂️</button>
@@ -2931,12 +2949,16 @@ function openVideo(pre){
       <div id="vList" class="vlist"></div>
     </div></div>`;
   el.classList.add('on');document.body.classList.add('vopen');
-  const pickF=inp=>inp&&(inp.onchange=()=>{const f=inp.files[0];if(!f)return;if(VID.url)URL.revokeObjectURL(VID.url);
-    VID.url=URL.createObjectURL(f);VID.name=f.name;vState().name=f.name;vSave(true);openVideo();});
+  const pickF=inp=>inp&&(inp.onchange=()=>{const f=inp.files[0];if(!f)return;if(VID.url&&!VID.remote)URL.revokeObjectURL(VID.url);
+    VID.remote=false;VID.link='';VID.url=URL.createObjectURL(f);VID.name=f.name;vState().name=f.name;vSave(true);openVideo();});
   pickF($('#vFile'));pickF($('#vFile2'));
+  [$('#vLinkB'),$('#vLinkB2')].forEach(b=>b&&(b.onclick=vLinkSheet));
   $('#vClose').onclick=closeVideo;
   const v=vEl();
-  if(v){v.playbackRate=VID.rate;v.ontimeupdate=vTick;}
+  if(v){v.playbackRate=VID.rate;v.ontimeupdate=vTick;
+    if(VID.remote){v.onloadedmetadata=()=>{if(VID.cors==null)VID.cors=v.hasAttribute('crossorigin');};
+      v.onerror=()=>{if(v.hasAttribute('crossorigin')){VID.cors=false;const t=v.currentTime;v.removeAttribute('crossorigin');v.src=VID.url;v.load();}
+        else toast('Video z odkazu se nepodařilo načíst – zkontroluj, že je odkaz sdílený pro kohokoli');};}}
   const sk=d=>{if(v)v.currentTime=Math.max(0,v.currentTime+d);};
   $('#vBack').onclick=()=>sk(-5);$('#vFwd').onclick=()=>sk(5);
   $('#vPlay').onclick=()=>{if(v)v.paused?v.play():v.pause();};
@@ -2967,6 +2989,7 @@ function clipAudio(v){
 const clipWait=(v,ev)=>new Promise(r=>v.addEventListener(ev,r,{once:true}));
 async function clipRecord(segs,name,opt={}){
   const v=vEl();if(!v||CLIP.busy)return null;
+  if(VID.remote&&(VID.cors===false||!v.hasAttribute('crossorigin'))){toast('Z tohoto odkazu nejde stříhat – pro stříhání vyber stažený soubor');return null;}
   const mime=clipMime();if(mime===null){toast('Tento prohlížeč neumí video nahrávat');return;}
   CLIP.busy=true;CLIP.stop=false;v.pause();
   const W0=v.videoWidth||1280,H0=v.videoHeight||720,k=Math.min(1,1280/W0),W=Math.round(W0*k/2)*2,H=Math.round(H0*k/2)*2;
