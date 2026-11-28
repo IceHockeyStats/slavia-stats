@@ -1,5 +1,5 @@
 /* Service worker – offline provoz. Aplikace: nejdřív síť (aby se načetla nová verze), bez sítě z mezipaměti. */
-const CACHE = 'slavia-stats-v1';
+const CACHE = 'slavia-stats-v2';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const FBF = ['firebase-app-compat.js', 'firebase-auth-compat.js', 'firebase-firestore-compat.js'].map(f => FB + f);
@@ -18,7 +18,8 @@ self.addEventListener('fetch', e => {
   const u = new URL(r.url);
   if (u.origin === location.origin) {
     // aplikace: síť → uložit do mezipaměti; offline → mezipaměť
-    e.respondWith(fetch(r).then(res => {
+    const nav = r.mode === 'navigate' || /\/(index\.html)?$/.test(u.pathname);
+    e.respondWith(fetch(nav ? new Request(r.url, { cache: 'no-store', credentials: 'same-origin' }) : r).then(res => {
       if (res.ok) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(r.mode === 'navigate' ? './index.html' : r, cp)); }
       return res;
     }).catch(() => caches.match(r.mode === 'navigate' ? './index.html' : r, { ignoreSearch: true }).then(m => m || caches.match('./index.html'))));
