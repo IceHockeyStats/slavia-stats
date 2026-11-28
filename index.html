@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};window.PWA_VER="2026-11-28 05:12";
+  window.PWA={owner:OWNER_EMAIL};window.PWA_VER="2026-11-28 05:18";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -167,6 +167,7 @@ body.pdfx .prtiles{grid-template-columns:repeat(7,1fr)!important}
 .sri>div{flex:1;min-width:0}.sri b{display:block;font-size:14px}.sri small{color:var(--mut);font-size:12px;word-break:break-all}
 .sri .btn{width:auto;margin:0;padding:8px 12px}
 body.plmode #nav [data-v=game],body.plmode #nav [data-v=stats],body.plmode #nav [data-v=roster],body.plmode #nav [data-v=set],body.plmode [data-open]{display:none!important}
+#vidv .sri .btn,.sri a.btn{width:auto;margin:0;padding:8px 12px;text-decoration:none;text-align:center}
 </style>
 <style>
 :root{--fc:"Roboto Condensed","Arial Narrow",sans-serif;
@@ -2922,8 +2923,8 @@ function clipAudio(v){
     if(CLIP.ac.state==='suspended')CLIP.ac.resume();return CLIP.dest.stream.getAudioTracks()[0]||null;}catch(e){return null;}
 }
 const clipWait=(v,ev)=>new Promise(r=>v.addEventListener(ev,r,{once:true}));
-async function clipRecord(segs,name){
-  const v=vEl();if(!v||CLIP.busy)return;
+async function clipRecord(segs,name,opt={}){
+  const v=vEl();if(!v||CLIP.busy)return null;
   const mime=clipMime();if(mime===null){toast('Tento prohlížeč neumí video nahrávat');return;}
   CLIP.busy=true;CLIP.stop=false;v.pause();
   const W0=v.videoWidth||1280,H0=v.videoHeight||720,k=Math.min(1,1280/W0),W=Math.round(W0*k/2)*2,H=Math.round(H0*k/2)*2;
@@ -2932,7 +2933,7 @@ async function clipRecord(segs,name){
   const ch=[],rec=new MediaRecorder(st,mime?{mimeType:mime,videoBitsPerSecond:3500000}:{videoBitsPerSecond:3500000});
   rec.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data);};
   const total=segs.reduce((a,s)=>a+(s.b-s.a),0);let done=0,cur=null,lbl='',lblUntil=0;
-  const ov=document.createElement('div');ov.className='clipov';ov.innerHTML=`<div><b>✂️ Vytvářím video…</b><div class="clipbar"><i id="clipP"></i></div><small id="clipT"></small><button class="btn" id="clipX">Zrušit</button></div>`;
+  const ov=document.createElement('div');ov.className='clipov';ov.innerHTML=`<div><b>✂️ ${opt.title?esc(opt.title):'Vytvářím video…'}</b>${opt.sub?`<small>${esc(opt.sub)}</small>`:''}<div class="clipbar"><i id="clipP"></i></div><small id="clipT"></small><button class="btn" id="clipX">Zrušit</button></div>`;
   $('#vidv').appendChild(ov);$('#clipX').onclick=()=>{CLIP.stop=true;};
   let raf=0;const draw=()=>{g.drawImage(v,0,0,W,H);
     if(lbl&&v.currentTime<lblUntil){const fs=Math.round(H/22);g.font=`700 ${fs}px Inter,system-ui,sans-serif`;const tw=g.measureText(lbl).width;
@@ -2954,9 +2955,63 @@ async function clipRecord(segs,name){
   cancelAnimationFrame(raf);
   const fin=new Promise(r=>rec.onstop=r);if(rec.state!=='inactive')rec.stop();await fin;
   if(CLIP.spk)CLIP.spk.gain.value=1;v.playbackRate=rate;ov.remove();CLIP.busy=false;
-  if(CLIP.stop||!ch.length){toast('Zrušeno');return;}
+  if(CLIP.stop||!ch.length){toast('Zrušeno');return null;}
   const type=(rec.mimeType||mime||'video/webm').split(';')[0],ext=type.includes('mp4')?'mp4':'webm';
-  clipShare(new File(ch,name.replace(/[^\w\-áčďéěíňóřšťúůýžÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ]+/g,'_')+'.'+ext,{type}),ext);
+  const file=new File(ch,name.replace(/[^\w\-áčďéěíňóřšťúůýžÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ]+/g,'_')+'.'+ext,{type});
+  if(opt.ret)return file;clipShare(file,ext);return file;
+}
+/* ---------- sestřihy pro všechny hráče ---------- */
+const BAT={opt:{pts:true,shots:true,onice:true,fo:false,shf:false},res:[]};
+function batSegs(n){
+  const my=S.my,o=BAT.opt,str=sim().str,items=[];
+  S.events.forEach(e=>{const mine=e.team===my;let k=null;
+    if(e.type==='goal'){if(o.pts&&mine&&(e.p===n||e.a1===n||e.a2===n))k='b';else if(o.onice&&(pmOf(e,my).includes(n)||(e.ice&&e.ice[my]||[]).includes(n)))k='i';}
+    else if(['shot','miss'].includes(e.type)&&mine&&e.p===n&&o.shots)k='s';
+    else if(e.type==='block'&&!mine&&e.sh===n&&o.shots)k='s';
+    else if(e.type==='fo'&&o.fo&&((mine&&e.p===n)||(!mine&&e.opp===n)))k='f';
+    if(k)items.push({e,per:e.per,g:evT(e),time:e.time,v:vidT(e.per,evT(e)),html:evText(e)});});
+  if(o.shf)(S.shiftLog&&S.shiftLog[my]||[]).filter(x=>x.n===n&&x.e!=null).forEach(x=>items.push({per:x.per,g:x.s,time:Math.floor(x.s),v:vidT(x.per,x.s),vEnd:vidT(x.per,x.e),shift:1,html:'Střídání #'+n+' '+mmss(x.s)+'–'+mmss(x.e)}));
+  const sg=items.map(clipSeg).filter(Boolean).sort((a,b)=>a.a-b.a),out=[];
+  sg.forEach(q=>{const l=out[out.length-1];if(l&&q.a<=l.b+1){l.b=Math.max(l.b,q.b);}else out.push({...q});});
+  return out;
+}
+function batMenu(){
+  const v=vEl();if(!v){toast('Nejdřív vyber video');return;}
+  if(!vState().pts.length){toast('Nejdřív video synchronizuj');return;}
+  const ros=sortRoster(S[S.my].roster.filter(p=>p.pos!=='G')).filter(p=>(S.toi[S.my]||{})[p.n]>0||S.events.some(e=>[e.p,e.a1,e.a2,e.sh,e.opp].includes(p.n)));
+  const draw=()=>{const L=ros.map(p=>({p,sg:batSegs(p.n)})).filter(x=>x.sg.length),tot=L.reduce((s,x)=>s+x.sg.reduce((a,q)=>a+q.b-q.a,0),0);
+    const ck=(k,l)=>`<label class="chk"><input type="checkbox" data-bo="${k}" ${BAT.opt[k]?'checked':''}> ${l}</label>`;
+    openSheet(`<h3>👥 Sestřihy pro všechny hráče</h3><div class="sub">Pro každého hráče se vytvoří vlastní video z jeho momentů. Běží to samo jedno po druhém – nech aplikaci otevřenou (na počítači můžeš mezitím dělat něco jiného).</div>
+      ${ck('pts','Góly a asistence hráče')}${ck('shots','Jeho střely (na branku, mimo, zblokované)')}${ck('onice','Góly pro i proti, když byl na ledě')}${ck('fo','Jeho buly')}${ck('shf','Všechna jeho střídání (dlouhé!)')}
+      <div class="sub" style="margin-top:8px"><b>${L.length} hráčů · celkem asi ${mmss(tot)}</b> (tak dlouho bude vytváření trvat)</div>
+      <div class="srl">${L.map(x=>`<div class="sri"><div><b>#${esc(x.p.n)} ${esc(x.p.name||'')}</b><small>${x.sg.length} ${x.sg.length===1?'úsek':x.sg.length<5?'úseky':'úseků'} · ${mmss(x.sg.reduce((a,q)=>a+q.b-q.a,0))}</small></div></div>`).join('')}</div>
+      <button class="btn pri" id="batGo" ${L.length?'':'disabled'}>✂️ Vytvořit ${L.length} videí</button>
+      <div class="sact"><button class="btn" id="batX">Zrušit</button></div>`,'#d7141a');
+    document.querySelectorAll('[data-bo]').forEach(c=>c.onchange=()=>{BAT.opt[c.dataset.bo]=c.checked;draw();});
+    $('#batX').onclick=closeSheet;
+    $('#batGo').onclick=()=>{closeSheet();batRun(L);};};
+  draw();
+}
+async function batRun(L){
+  BAT.res=[];const base=clipBase();
+  for(let i=0;i<L.length;i++){const{p,sg}=L[i];
+    const f=await clipRecord(sg.map(q=>({...q})),base+'_'+p.n+'_'+(surname(p.name)||''),{ret:true,title:`Hráč ${i+1}/${L.length}: #${p.n} ${p.name||''}`,sub:'Zrušit = zastavit celé vytváření'});
+    if(!f)break;BAT.res.push({n:p.n,name:p.name||'',file:f,url:URL.createObjectURL(f)});}
+  batResults();
+}
+function batResults(){
+  const R=BAT.res;if(!R.length)return;
+  const mob=/iP(hone|ad|od)|Android/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const title=matchInfo(S).title,date=fmtDate(S.date||today());
+  openSheet(`<h3>✅ Hotovo – ${R.length} videí</h3><div class="sub">${esc(title)} · ${esc(date)}. Pošli každému jeho video${mob?'':' (ulož a přetáhni do WhatsAppu)'}.</div>
+    <div class="srl">${R.map((r,i)=>`<div class="sri"><div><b>#${esc(r.n)} ${esc(r.name)}</b><small>${(r.file.size/1048576).toFixed(1)} MB${emGet(r.n)?' · '+esc(emGet(r.n)):''}</small></div>
+      ${mob&&navigator.canShare&&navigator.canShare({files:[r.file]})?`<button class="btn pri" data-bsh="${i}">📤 Poslat</button>`:''}<a class="btn" href="${r.url}" download="${esc(r.file.name)}">⬇️</a></div>`).join('')}</div>
+    ${mob?'':`<button class="btn" id="batAll">⬇️ Uložit všechna videa</button>`}
+    <div class="sact"><button class="btn" id="batX">Zavřít</button></div>`,'#d7141a');
+  document.querySelectorAll('[data-bsh]').forEach(b=>b.onclick=()=>{const r=R[+b.dataset.bsh];
+    navigator.share({files:[r.file],text:`Ahoj ${(r.name||'').split(' ')[0]}, tady jsou tvoje momenty ze zápasu ${title} (${date}).`}).catch(()=>{});});
+  $('#batAll')&&($('#batAll').onclick=async()=>{for(const r of R){const a=document.createElement('a');a.href=r.url;a.download=r.file.name;document.body.appendChild(a);a.click();a.remove();await new Promise(z=>setTimeout(z,600));}});
+  $('#batX').onclick=()=>{closeSheet();};
 }
 function clipShare(file,ext){
   const url=URL.createObjectURL(file),mb=(file.size/1048576).toFixed(1);
@@ -2984,6 +3039,8 @@ function clipMenu(){
   openSheet(`<h3>✂️ Vystřihnout video</h3><div class="sub">Video se vytvoří přehráním vybraného úseku – trvá tak dlouho jako samotný výstřižek. Pak ho jedním klepnutím pošleš třeba přes WhatsApp.</div>
     ${x&&seg(x)?`<button class="btn pri" id="cl1">Vybraná akce <small>(${Math.round(seg(x).b-seg(x).a)} s)</small></button>`:''}
     <button class="btn" id="clSel">☑️ Vybrat akce ze seznamu…</button>
+    ${!(window.PWA&&PWA.player)&&!EMB?`<button class="btn" id="clBat">👥 Sestřihy pro všechny hráče…</button>`:''}
+    ${BAT.res.length?`<button class="btn" id="clRes">📂 Naposledy vytvořené sestřihy (${BAT.res.length})</button>`:''}
     ${all.length>1?`<button class="btn" id="clA">Sestřih všech v seznamu – ${all.length}× <small>(${mmss(dur)})</small></button>`:''}
     <div class="sub" style="margin-top:10px">Od aktuálního místa ve videu (${mmss(v.currentTime)}):</div>
     <div class="grid2" style="grid-template-columns:repeat(3,1fr)"><button class="btn" data-cld="10">10 s</button><button class="btn" data-cld="20">20 s</button><button class="btn" data-cld="30">30 s</button></div>
@@ -2994,6 +3051,8 @@ function clipMenu(){
   $('#cl1')&&($('#cl1').onclick=()=>{const s=lb([seg(x)]);closeSheet();clipRecord(s,base+'_'+PER_LABEL[x.per].replace('.','')+'_'+mmss(x.time).replace(':','-'));});
   $('#clA')&&($('#clA').onclick=()=>{if(dur>600&&!confirm('Sestřih bude dlouhý '+mmss(dur)+' min. Pokračovat?'))return;const s=lb(all);closeSheet();clipRecord(s,base+'_sestrih');});
   document.querySelectorAll('[data-cld]').forEach(b=>b.onclick=()=>{const a=v.currentTime,d=+b.dataset.cld;closeSheet();clipRecord([{a,b:Math.min(a+d,v.duration||a+d),l:''}],base+'_'+mmss(a).replace(':','-'));});
+  $('#clBat')&&($('#clBat').onclick=()=>{closeSheet();batMenu();});
+  $('#clRes')&&($('#clRes').onclick=()=>{closeSheet();batResults();});
   $('#clSel').onclick=()=>{closeSheet();VID.selMode=true;VID.cut=false;vRenderList();toast('Zaškrtni akce v seznamu');};
   $('#clX').onclick=closeSheet;
 }
