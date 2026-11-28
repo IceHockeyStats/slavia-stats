@@ -1,0 +1,33 @@
+rules_version = '2';
+// Pravidla přístupu k datům aplikace HC Slavia Praha – statistiky.
+// Správce (zapisuje zápasy): test@example.com
+// Prohlížet mohou e-maily, které správce přidá v aplikaci (Archiv → Přístup pro trenéra).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null && request.auth.token.email != null; }
+    function isOwner() { return signedIn() && request.auth.token.email.lower() == 'test@example.com'; }
+    function isReader() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/config/access)
+        && request.auth.token.email.lower() in get(/databases/$(database)/documents/config/access).data.readers;
+    }
+    // odehrané zápasy (sdílené s trenérem)
+    match /matches/{id} {
+      allow read: if isOwner() || isReader();
+      allow write: if isOwner();
+      match /parts/{p} {
+        allow read: if isOwner() || isReader();
+        allow write: if isOwner();
+      }
+    }
+    // seznam e-mailů s přístupem
+    match /config/access {
+      allow read: if signedIn();
+      allow write: if isOwner();
+    }
+    // soukromá záloha každého uživatele (rozehraný zápas, připravené zápasy, archiv)
+    match /data/users/{uid}/{doc} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+  }
+}
