@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-28 13:42";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-28 15:27";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -2264,7 +2264,7 @@ function newGame(){
   stopClock();
   S.events=[];S.rt=[];S.period=1;S.clock={el:{1:0,2:0,3:0,4:0},running:false,start:0};S.logV=1;S.shiftLog={home:[],away:[]};
   S.toi={home:{},away:{}};S.shifts={home:{},away:{}};S.cur={home:{},away:{}};S.mark=0;TEAMS.forEach(t=>S.onIce[t]=S.goalie[t]?[S.goalie[t]]:[]);
-  S.archId=null;S.dirty=false;S.date='';S.note='';save();
+  S.archId=null;S.dirty=false;S.date='';S.note='';delete S.so;delete S.vid;if(typeof VID!=='undefined'){if(VID.url&&!VID.remote)URL.revokeObjectURL(VID.url);VID.url=null;VID.remote=false;VID.link='';VID.name='';}document.body.classList.remove('sn');save();
   $('#outTa').style.display='none';renderAll();renderArch();toast('Nový zápas připraven');
 }
 $('#newGame').onclick=e=>{
@@ -2276,6 +2276,12 @@ $('#newGame').onclick=e=>{
 /* ---------- archiv ---------- */
 const AKEY='hokej-archiv-v1';
 let ARCH=EMB?EMB.archive:(()=>{try{return JSON.parse(localStorage.getItem(AKEY)||'[]')}catch(e){return[]}})();
+/* oprava: nájezdy a video zůstaly z předchozího zápasu po „Nový zápas“ */
+!function(){if(EMB)return;let ch=false;const J=x=>JSON.stringify(x);
+  ARCH.forEach(a=>{if(a.id===S.archId||!a.state)return;
+    if(S.so&&S.so.att&&S.so.att.length&&a.state.so&&J(a.state.so)===J(S.so)){delete S.so;ch=true;}
+    if(S.vid&&a.state.vid&&J(a.state.vid)===J(S.vid)&&((S.vid.pts||[]).length||S.vid.link)){delete S.vid;ch=true;}});
+  if(ch){try{save();}catch(e){}}}();
 function saveArch(){if(EMB)return true;try{localStorage.setItem(AKEY,JSON.stringify(ARCH));bkSchedule();return true}catch(e){toast('Archiv se nepodařilo uložit – v prohlížeči je málo místa');return false}}
 const clone=o=>JSON.parse(JSON.stringify(o));
 function withState(st,fn){const o=S;S=st;try{return fn()}finally{S=o}}
