@@ -1,15 +1,13 @@
 rules_version = '2';
 // Pravidla přístupu k datům aplikace HC Slavia Praha – statistiky.
 // Správce (zapisuje zápasy): dmencl10@gmail.com
-// Prohlížet mohou e-maily, které správce přidá v aplikaci (Archiv → Přístup pro trenéra).
+// Prohlížet mohou e-maily, které správce přidá v aplikaci (Archiv → Přístup pro trenéry a hráče).
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null && request.auth.token.email != null && request.auth.token.email_verified == true; }
     function isOwner() { return signedIn() && request.auth.token.email.lower() == 'dmencl10@gmail.com'; }
     function isReader() {
-      return signedIn()
-        && exists(/databases/$(database)/documents/config/access)
-        && request.auth.token.email.lower() in get(/databases/$(database)/documents/config/access).data.readers;
+      return signedIn() && exists(/databases/$(database)/documents/access/$(request.auth.token.email.lower()));
     }
     // odehrané zápasy (sdílené s trenérem)
     match /matches/{id} {
@@ -20,10 +18,18 @@ service cloud.firestore {
         allow write: if isOwner();
       }
     }
-    // seznam e-mailů s přístupem
-    match /config/access {
-      allow read: if signedIn();
+    // přístupy (trenéři, hráči) – každý vidí jen svůj záznam, správce všechny
+    match /access/{em} {
+      allow read: if isOwner() || (signedIn() && request.auth.token.email.lower() == em);
       allow write: if isOwner();
+    }
+    // starý seznam přístupů (převádí se automaticky)
+    match /config/access {
+      allow read, write: if isOwner();
+    }
+    // e-maily hráčů – jen správce
+    match /private/{doc} {
+      allow read, write: if isOwner();
     }
     // soukromá záloha každého uživatele (rozehraný zápas, připravené zápasy, archiv)
     match /data/users/{uid}/{doc} {
