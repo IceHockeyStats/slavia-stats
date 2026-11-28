@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-28 15:27";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-28 15:32";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -379,6 +379,7 @@ details.bulk summary{color:var(--mut);font-size:13px;cursor:pointer;padding:6px 
 .ai .tx{flex:1;min-width:0}
 .ai .tx b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ai .tx small{color:var(--mut)}
+.rfix{background:#2a2110;border:1px solid var(--warn);border-radius:12px;padding:12px;margin:6px 0 10px;display:flex;flex-direction:column;gap:6px}.rfix small{color:var(--mut)}
 .vlhelp{margin:6px 0 4px 18px;padding:0;color:var(--mut);font-size:14px;line-height:1.5}.vempty .btn{margin-top:8px}
 .ai .avs{color:var(--mut);font-weight:600;font-size:12px}.ai .asc{color:var(--txt);font-weight:700}
 #archQ{width:100%;box-sizing:border-box;margin:4px 0 6px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:inherit;font-size:15px}
@@ -2054,7 +2055,23 @@ function renderSettings(){
   $('#perLen').value=S.periodLen;$('#otLen').value=S.otLen;$('#minSh').value=String(S.minShift==null?5:S.minShift);
   $('#modeSel').value=S.mode;$('#locChk').checked=S.shotLoc;$('#colChk').checked=S.padCol!==false;
   $('#mySel').innerHTML=TEAMS.map(t=>`<option value="${t}" ${S.my===t?'selected':''}>${esc(S[t].name)}</option>`).join('');
+  let sb=$('#swapBox');if(!sb){sb=document.createElement('div');sb.id='swapBox';$('#teamsSet').after(sb);}
+  sb.innerHTML=fixBanner()+(S.events.length?'':`<button class="btn" id="swapB" style="width:100%;margin-top:8px">⇄ Prohodit domácí a hosty <small style="color:var(--mut);font-weight:500">(i se soupiskami)</small></button>`);
+  bindFix(sb);const b=$('#swapB');if(b)b.onclick=()=>swapSlots(true);
 }
+/* ---------- prohození domácích a hostů ---------- */
+const rosterMisplaced=()=>!S.events.length&&!S[S.my].roster.length&&S[other(S.my)].roster.length>0;
+function swapSlots(withNames){
+  if(S.events.length){toast('Prohodit jde jen před prvním záznamem zápasu');return;}
+  const sw=o=>{if(!o)return;const x=o.home;o.home=o.away;o.away=x;};
+  if(withNames){sw(S);S.my=other(S.my);}
+  else['roster','color'].forEach(k=>{const x=S.home[k];S.home[k]=S.away[k];S.away[k]=x;});
+  ['onIce','lines','cur','toi','shifts','shiftLog','goalie','lastGk'].forEach(k=>sw(S[k]));
+  rTeam=null;mapTeam=null;save();renderAll();renderSettings();
+  toast(withNames?`Prohozeno – ${S[S.my].name} ${S.my==='home'?'doma':'venku'}`:`Soupiska přesunuta k týmu ${S[S.my].name}`);
+}
+const fixBanner=()=>rosterMisplaced()?`<div class="rfix"><b>⚠ Soupiska je u týmu „${esc(S[other(S.my)].name)}“</b><small>Nejspíš jsi u venkovního zápasu přejmenoval týmy. Sestava ${esc(S[S.my].name)} zůstala na druhém místě.</small><button class="btn pri" data-rfix>Přesunout soupisku a formace k ${esc(S[S.my].name)}</button></div>`:'';
+function bindFix(root){(root||document).querySelectorAll('[data-rfix]').forEach(b=>b.onclick=()=>swapSlots(false));}
 /* ---------- soupiska a formace ---------- */
 let rTeam=null;
 function renderRoster(){
@@ -2068,7 +2085,7 @@ function renderRoster(){
   ros.forEach(p=>{if(p.pos!==last){h+=`<div class="rgrp">${{F:'Útočníci',D:'Obránci',G:'Brankáři'}[p.pos]}</div>`;last=p.pos;}
     const ln=[lineOf(t,p.n),specOf(t,p.n)].filter(Boolean).join(' · ');
     h+=`<button class="rr" data-ed="${p.n}"><b>${p.n}</b><span class="nm2">${esc(p.name)||'<span style="color:var(--mut)">bez jména</span>'}</span>${ln?`<span class="ln">${ln}</span>`:''}<span class="pos ${p.pos}">${POS_L[p.pos]}</span></button>`;});
-  $('#rList').innerHTML=h||'<div class="empty">Zatím žádní hráči.</div>';
+  $('#rList').innerHTML=fixBanner()+(h||'<div class="empty">Zatím žádní hráči.</div>');bindFix($('#rList'));
   document.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>editPlayer(t,b.dataset.ed));
   renderLines();
 }
@@ -2152,7 +2169,7 @@ $('#lClear').onclick=e=>{const b=e.currentTarget;if(!b.classList.contains('arm')
   S.lines[rTeam]=blankLines();save();b.classList.remove('arm');b.textContent='Vyprázdnit';renderRoster();renderIce();};
 
 $('#modeSel').onchange=e=>{S.mode=e.target.value;save();renderAll();};
-$('#mySel').onchange=e=>{S.my=e.target.value;mapTeam=null;save();renderAll();};
+$('#mySel').onchange=e=>{S.my=e.target.value;mapTeam=null;save();renderAll();renderSettings();};
 $('#locChk').onchange=e=>{S.shotLoc=e.target.checked;save();};
 $('#colChk').onchange=e=>{S.padCol=e.target.checked;save();renderAll();};
 $('#perLen').onchange=e=>{S.periodLen=Math.max(1,+e.target.value||20);save();renderClock();};
