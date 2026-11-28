@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-28 18:32";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-28 19:16";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -924,6 +924,7 @@ body{overflow-x:hidden}
       <div class="grid2">
         <div class="f"><label>Délka třetiny (min)</label><input type="number" id="perLen" min="1" max="30"></div>
         <div class="f"><label>Délka prodloužení (min)</label><input type="number" id="otLen" min="1" max="20"></div>
+        <div class="f"><label>Prodloužení se hraje</label><select id="ot3"><option value="3">3 na 3</option><option value="5">5 na 5</option></select></div>
       </div>
       <div class="f"><label>Ochrana proti překliknutí u střídání</label><select id="minSh"><option value="0">Vypnuto – započítat každé střídání</option><option value="3">Nezapočítat střídání kratší než 3 s</option><option value="5">Nezapočítat střídání kratší než 5 s</option><option value="10">Nezapočítat střídání kratší než 10 s</option></select>
         <div class="hint">Krátké střídání na konci třetiny se započítá vždy. Když hráče omylem stáhneš a hned vrátíš, střídání pokračuje.</div></div>
@@ -1407,13 +1408,17 @@ function rinkFull(o){
 /* ---------- přesilovky ---------- */
 const absT=(per,t)=>{const L=S.periodLen*60;return per<=3?(per-1)*L+t:3*L+t;};
 const PEN_DUR={2:120,4:240,5:300,20:300,25:300};
+// počty bruslařů podle trestů; prodloužení 3 na 3: trest přidá hráče soupeři (4 na 3, 5 na 3)
+function skN(per,a,b){
+  if(per===4&&S.ot3!==false){const d=a-b;return d>0?[3,3+Math.min(2,d)]:d<0?[3+Math.min(2,-d),3]:[3,3];}
+  return [5-Math.min(2,a),5-Math.min(2,b)];}
 function sim(){
   const all=[],nums={},pens=[];
   const act={home:[],away:[]},str={},exp=T=>TEAMS.forEach(t=>act[t]=act[t].filter(x=>x.end>T));
   const evs=[...S.events].sort((a,b)=>absT(a.per,a.time)-absT(b.per,b.time)||a.id-b.id);
   for(const e of evs){
     const T=absT(e.per,e.time);exp(T);
-    const t=e.team,o=other(t),nt=5-Math.min(2,act[t].length),no=5-Math.min(2,act[o].length);
+    const t=e.team,o=other(t),[nt,no]=skN(e.per,act[t].length,act[o].length);
     str[e.id]=e.ps?'PS':nt>no?'PP':nt<no?'SH':'';nums[e.id]={[t]:nt,[o]:no};
     if(e.type==='goal'&&!e.ps&&nt>no){
       const m=act[o].filter(x=>x.minor).sort((a,b)=>a.end-b.end)[0];
@@ -1431,7 +1436,7 @@ function sim(){
 function renderPenbar(){
   const pb0=$('#penbar');if(S.period>=3&&!S.clock.running&&elNow()>=perLen(S.period)){pb0.classList.remove('on');return;}
   const{act,exp}=sim(),now=absT(S.period,elNow());exp(now);
-  const nH=5-Math.min(2,act.home.length),nA=5-Math.min(2,act.away.length),pb=$('#penbar');
+  const[nH,nA]=skN(S.period,act.home.length,act.away.length),pb=$('#penbar');
   if(!act.home.length&&!act.away.length){pb.classList.remove('on');return;}
   let h='';
   if(nH!==nA){const t=nH>nA?'home':'away';h+=`<span class="pst" style="--c:${S[t].color}" title="Přesilovka ${esc(S[t].name)}">PP ${Math.max(nH,nA)}:${Math.min(nH,nA)}</span>`;}
@@ -2063,7 +2068,7 @@ function renderSettings(){
   document.querySelectorAll('[data-tn]').forEach(i=>i.oninput=()=>{S[i.dataset.tn].name=i.value||(i.dataset.tn==='home'?'Domácí':'Hosté');save();renderAll(1);
     const o=$('#mySel').querySelector(`option[value=${i.dataset.tn}]`);if(o)o.textContent=S[i.dataset.tn].name;});
   document.querySelectorAll('[data-tc]').forEach(i=>i.oninput=()=>{S[i.dataset.tc].color=i.value;save();renderAll(1);});
-  $('#perLen').value=S.periodLen;$('#otLen').value=S.otLen;$('#minSh').value=String(S.minShift==null?5:S.minShift);
+  $('#perLen').value=S.periodLen;$('#otLen').value=S.otLen;$('#ot3').value=S.ot3===false?'5':'3';$('#minSh').value=String(S.minShift==null?5:S.minShift);
   $('#modeSel').value=S.mode;$('#locChk').checked=S.shotLoc;$('#colChk').checked=S.padCol!==false;
   $('#mySel').innerHTML=TEAMS.map(t=>`<option value="${t}" ${S.my===t?'selected':''}>${esc(S[t].name)}</option>`).join('');
   let sb=$('#swapBox');if(!sb){sb=document.createElement('div');sb.id='swapBox';$('#teamsSet').after(sb);}
@@ -2185,6 +2190,7 @@ $('#locChk').onchange=e=>{S.shotLoc=e.target.checked;save();};
 $('#colChk').onchange=e=>{S.padCol=e.target.checked;save();renderAll();};
 $('#perLen').onchange=e=>{S.periodLen=Math.max(1,+e.target.value||20);save();renderClock();};
 $('#minSh').onchange=e=>{S.minShift=+e.target.value;save();toast(S.minShift?'Střídání kratší než '+S.minShift+' s se nezapočítají':'Započítá se každé střídání');};
+$('#ot3').onchange=e=>{S.ot3=e.target.value==='3';S.dirty=true;save();renderAll();};
 $('#otLen').onchange=e=>{S.otLen=Math.max(1,+e.target.value||5);save();renderClock();};
 
 
@@ -2775,7 +2781,7 @@ function plSlice(st,n){
     if(e.type==='pen'){if(!(mine&&e.p===n)){x.p='';x.reason='';}ev.push(x);return;}
   });
   const sl={home:{name:st.home.name,color:st.home.color,roster:[]},away:{name:st.away.name,color:st.away.color,roster:[]},
-    periodLen:st.periodLen,otLen:st.otLen,period:st.period,side1:st.side1,minShift:st.minShift,mode:'one',my,shotLoc:st.shotLoc,
+    periodLen:st.periodLen,otLen:st.otLen,ot3:st.ot3,period:st.period,side1:st.side1,minShift:st.minShift,mode:'one',my,shotLoc:st.shotLoc,
     clock:st.clock,goalie:{home:'',away:''},onIce:{home:[],away:[]},lines:{home:blankLines(),away:blankLines()},
     events:ev,seq:st.seq,date:st.date,logV:st.logV,note:'',
     shiftLog:{[my]:(st.shiftLog&&st.shiftLog[my]||[]).filter(x=>x.n===n),[o]:[]},
