@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};window.PWA_VER="2026-11-28 05:24";
+  window.PWA={owner:OWNER_EMAIL};window.PWA_VER="2026-11-28 05:29";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -3279,7 +3279,10 @@ function buildPlayerReport(n){
         <tr><td class="l">+/-</td><td>${ps.PM>0?'+'+ps.PM:ps.PM}</td><td>${se.GP?(se.PM>0?'+':'')+se.PM+' celkem':'–'}</td></tr>
         <tr><td class="l">CF % vyr. stav</td><td>${ps.CF+ps.CA?Math.round(100*ps.CF/(ps.CF+ps.CA))+' %':'–'}</td><td>${se.CF+se.CA?Math.round(100*se.CF/(se.CF+se.CA))+' %':'–'}</td></tr></table>
       </div>
-      <div>${ps.shots.length?`<h3>Mapa střel</h3>${rinkSvg(ps.shots.filter(z=>z.y<=75),false,75)}<div class="rmut" style="text-align:center;font-size:11px">● na branku · ○ mimo · ✕ zblokovaná${ps.shots.some(z=>z.y>75)?` · + ${ps.shots.filter(z=>z.y>75).length} z dálky`:''}</div>`:'<h3>Mapa střel</h3><div class="rmut">Bez střel se zapsaným místem.</div>'}
+      <div>${ps.shots.length?`<h3>Mapa střel</h3>${rinkSvg(ps.shots.filter(z=>z.y<=75),false,75)}<div class="rmut prleg" style="text-align:center;font-size:11px">${(()=>{const k=c,sv=b=>`<svg viewBox="-3 -3 6 6" width="12" height="12" style="vertical-align:-2px">${b}</svg>`;
+  return [[sv(`<circle r="2.1" fill="${k}" stroke="#fff" stroke-width=".6"/>`),'gól'],[sv(`<circle r="1.6" fill="#fff" stroke="${k}" stroke-width=".8"/>`),'na branku'],
+    [sv(`<g stroke="${k}" stroke-width=".8" stroke-linecap="round"><path d="M-1.4 -1.4l2.8 2.8M1.4 -1.4l-2.8 2.8"/></g>`),'mimo'],[sv(`<path d="M0 -1.9L1.8 1.2L-1.8 1.2Z" fill="none" stroke="${k}" stroke-width=".8" stroke-linejoin="round"/>`),'zblokovaná']]
+    .map(([i,l])=>i+' '+l).join(' &nbsp;·&nbsp; ');})()}${ps.shots.some(z=>z.y>75)?` · + ${ps.shots.filter(z=>z.y>75).length} z dálky`:''}</div>`:'<h3>Mapa střel</h3><div class="rmut">Bez střel se zapsaným místem.</div>'}
         ${ps.goals.length?`<h3 style="margin-top:10px">Body</h3><table class="rt">${ps.goals.map(g=>`<tr><td class="l"><b>${g.k==='G'?'Gól':'Asistence'}</b></td><td>${PER_LABEL[g.per]} ${mmss(g.time)}</td><td class="l">${esc(g.sc)}${g.as?' <span class="rmut">('+esc(g.as)+')</span>':''}</td><td>${g.st||''}</td></tr>`).join('')}</table>`:''}
       </div></div></section>`;
   if(shifts.length){
