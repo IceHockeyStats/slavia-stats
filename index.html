@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};window.PWA_VER="2026-11-28 04:45";
+  window.PWA={owner:OWNER_EMAIL};window.PWA_VER="2026-11-28 04:49";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -142,6 +142,13 @@ body.vopen #ov{z-index:450}body.vopen .toast{z-index:470}
 #vidv .vtm{font-style:normal;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--tc);display:block;margin-bottom:1px}
 #vidv .vit.op .vtm{color:var(--tc)}
 .cldrag{border:2px dashed #3b82f6;border-radius:12px;padding:14px;text-align:center;margin:8px 0;cursor:grab;background:#1d3a6633;font-size:14px}.cldrag:active{cursor:grabbing}
+#vidv .vck{flex:none;width:28px;height:28px;border-radius:8px;border:2px solid #4b5160;background:transparent;color:transparent;font-weight:800;font-size:15px}
+#vidv .vck.on{background:#d7141a;border-color:#d7141a;color:#fff}
+#vidv .vselb{display:flex;align-items:center;gap:6px;margin:4px 10px 0;padding:8px;background:#2a1416;border:1px solid #d7141a;border-radius:12px;position:sticky;top:0;z-index:3}
+#vidv .vselb b{flex:1;font-size:13.5px}
+#vidv .vselb button{background:#1b1d23;border:1px solid #2a2d35;color:#fff;border-radius:8px;padding:6px 9px;font-weight:600;font-size:13px}
+#vidv .vselb button.pri{background:#d7141a;border-color:#d7141a}#vidv .vselb button:disabled{opacity:.4}
+#vidv .vselh{color:#9aa0ab;font-size:12px;padding:4px 12px 0}
 </style>
 <style>
 :root{--fc:"Roboto Condensed","Arial Narrow",sans-serif;
@@ -2739,7 +2746,7 @@ function bkUI(){
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&BK.ready&&BK.t){clearTimeout(BK.t);BK.t=null;bkWrite();}});
 
 /* ================= VIDEO: přehrávání akcí ze zápasu ================= */
-const VID={url:null,name:'',idx:-1,list:[],cut:false,f:{type:'att',team:'',pl:'',plOn:false,per:'',sit:''},rate:1};
+const VID={url:null,name:'',idx:-1,list:[],cut:false,selMode:false,sel:new Map(),f:{type:'att',team:'',pl:'',plOn:false,per:'',sit:''},rate:1};
 const vEl=()=>$('#vVideo');
 const VPOST=4; // sekund po akci v režimu sestřihu
 function vState(){if(!S.vid)S.vid={pts:[],pre:5};if(!S.vid.pts)S.vid.pts=[];if(S.vid.pre==null)S.vid.pre=5;return S.vid;}
@@ -2824,6 +2831,7 @@ function openVideo(pre){
         <label class="vchk"><input type="checkbox" id="vfOn" ${VID.f.plOn?'checked':''}> i když byl hráč jen na ledě</label>
       </div>
       <div class="vcnt" id="vCnt"></div>
+      <div id="vSelBar"></div>
       <div id="vList" class="vlist"></div>
     </div></div>`;
   el.classList.add('on');document.body.classList.add('vopen');
@@ -2915,12 +2923,12 @@ function clipShare(file,ext){
 function clipMenu(){
   const v=vEl();if(!v){toast('Nejdřív vyber video');return;}
   const L=VID.list,x=VID.idx>=0?L[VID.idx]:null,pre=vState().pre;
-  const seg=y=>{if(!y||y.v==null)return null;const a=Math.max(0,y.v-(y.shift?Math.min(3,pre):pre)),b=y.vEnd!=null?y.vEnd+1:y.v+VPOST;
-    return{a,b,l:`${PER_LABEL[y.per]} ${mmss(y.time)} · ${y.html.replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim()}`};};
+  const seg=clipSeg;
   const all=L.map(seg).filter(Boolean),dur=all.reduce((s,q)=>s+q.b-q.a,0);
-  const base=(S[S.my].name.replace(/^(HC|HK|SK|TJ)\s+/,'')+'_'+(S.date||today()));
+  const base=clipBase();
   openSheet(`<h3>✂️ Vystřihnout video</h3><div class="sub">Video se vytvoří přehráním vybraného úseku – trvá tak dlouho jako samotný výstřižek. Pak ho jedním klepnutím pošleš třeba přes WhatsApp.</div>
     ${x&&seg(x)?`<button class="btn pri" id="cl1">Vybraná akce <small>(${Math.round(seg(x).b-seg(x).a)} s)</small></button>`:''}
+    <button class="btn" id="clSel">☑️ Vybrat akce ze seznamu…</button>
     ${all.length>1?`<button class="btn" id="clA">Sestřih všech v seznamu – ${all.length}× <small>(${mmss(dur)})</small></button>`:''}
     <div class="sub" style="margin-top:10px">Od aktuálního místa ve videu (${mmss(v.currentTime)}):</div>
     <div class="grid2" style="grid-template-columns:repeat(3,1fr)"><button class="btn" data-cld="10">10 s</button><button class="btn" data-cld="20">20 s</button><button class="btn" data-cld="30">30 s</button></div>
@@ -2931,8 +2939,12 @@ function clipMenu(){
   $('#cl1')&&($('#cl1').onclick=()=>{const s=lb([seg(x)]);closeSheet();clipRecord(s,base+'_'+PER_LABEL[x.per].replace('.','')+'_'+mmss(x.time).replace(':','-'));});
   $('#clA')&&($('#clA').onclick=()=>{if(dur>600&&!confirm('Sestřih bude dlouhý '+mmss(dur)+' min. Pokračovat?'))return;const s=lb(all);closeSheet();clipRecord(s,base+'_sestrih');});
   document.querySelectorAll('[data-cld]').forEach(b=>b.onclick=()=>{const a=v.currentTime,d=+b.dataset.cld;closeSheet();clipRecord([{a,b:Math.min(a+d,v.duration||a+d),l:''}],base+'_'+mmss(a).replace(':','-'));});
+  $('#clSel').onclick=()=>{closeSheet();VID.selMode=true;VID.cut=false;vRenderList();toast('Zaškrtni akce v seznamu');};
   $('#clX').onclick=closeSheet;
 }
+function clipBase(){return S[S.my].name.replace(/^(HC|HK|SK|TJ)\s+/,'')+'_'+(S.date||today());}
+function clipSeg(y){const pre=vState().pre;if(!y||y.v==null)return null;const a=Math.max(0,y.v-(y.shift?Math.min(3,pre):pre)),b=y.vEnd!=null?y.vEnd+1:y.v+VPOST;
+  return{a,b,l:`${PER_LABEL[y.per]} ${mmss(y.time)} · ${y.html.replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim()}`};}
 
 function closeVideo(){const v=vEl();if(v)v.pause();$('#vidv')&&$('#vidv').classList.remove('on');document.body.classList.remove('vopen');}
 function vRenderList(){
@@ -2940,11 +2952,28 @@ function vRenderList(){
   $('#vCnt').textContent=L.length+(VID.f.type==='shf'?' střídání':' akcí')+(synced?'':' · video zatím není synchronizované');
   const sn=t=>esc(S[t].name.replace(/^(HC|HK|SK|TJ|HSC)\s+/i,''));
   $('#vList').innerHTML=L.length?L.map((x,i)=>{const tm=x.e?(x.e.type==='block'&&!x.e.p?other(x.e.team):x.e.team):S.my,op=tm!==S.my;
-    return `<div class="vit ${i===VID.idx?'on':''} ${op?'op':'my'}" data-vi="${i}" style="--tc:${S[tm].color}"><i class="vd c${x.cat}"></i>
+    return `<div class="vit ${i===VID.idx?'on':''} ${op?'op':'my'}" data-vi="${i}" style="--tc:${S[tm].color}">${VID.selMode?`<button class="vck ${VID.sel.has(vKey(x))?'on':''}" data-vk="${i}">✓</button>`:''}<i class="vd c${x.cat}"></i>
      <span class="vt">${PER_LABEL[x.per]} ${mmss(x.time)}</span><span class="vx2"><em class="vtm">${sn(tm)}</em>${x.html}${x.e&&x.sit!=='EV'&&['goal','shot','miss','block'].includes(x.e.type)?` <em class="vs ${x.sit}">${x.sit}</em>`:''}</span>
      <button class="vsy" data-vs="${i}" title="Synchronizovat: tahle akce je ve videu právě teď">⟲</button></div>`;}).join(''):'<div class="hint" style="padding:14px">Žádné akce pro tento výběr.</div>';
-  document.querySelectorAll('[data-vi]').forEach(r=>r.onclick=ev=>{if(ev.target.closest('[data-vs]'))return;vGo(+r.dataset.vi);});
+  document.querySelectorAll('[data-vi]').forEach(r=>r.onclick=ev=>{if(ev.target.closest('[data-vs],[data-vk]'))return;vGo(+r.dataset.vi);});
+  document.querySelectorAll('[data-vk]').forEach(b=>b.onclick=()=>{const x=VID.list[+b.dataset.vk],k=vKey(x);if(VID.sel.has(k))VID.sel.delete(k);else VID.sel.set(k,x);b.classList.toggle('on');vSelBar();});
+  vSelBar();
   document.querySelectorAll('[data-vs]').forEach(b=>b.onclick=()=>{const x=VID.list[+b.dataset.vs];vAddPt(x.per,x.g,(x.shift?'střídání ':'akce ')+PER_LABEL[x.per]+' '+mmss(x.time));});
+}
+const vKey=x=>x.e?'e'+x.e.id:'s'+x.per+'_'+x.g;
+function vSelBar(){const b=$('#vSelBar');if(!b)return;
+  if(!VID.selMode){b.innerHTML='';return;}
+  const n=VID.sel.size,dur=[...VID.sel.values()].map(clipSeg).filter(Boolean).reduce((s,q)=>s+q.b-q.a,0);
+  b.innerHTML=`<div class="vselb"><b>Vybráno ${n}${n?` · ${mmss(dur)}`:''}</b><button data-vsa="all">Vše</button><button data-vsa="none">Nic</button>
+    <button class="pri" data-vsa="go" ${n?'':'disabled'}>✂️ Vytvořit</button><button data-vsa="x">✕</button></div>
+    <div class="vselh">Zaškrtni akce, které chceš ve videu. Výběr zůstane, i když změníš filtr.</div>`;
+  b.querySelectorAll('[data-vsa]').forEach(x=>x.onclick=()=>{const a=x.dataset.vsa;
+    if(a==='all')VID.list.forEach(y=>VID.sel.set(vKey(y),y));else if(a==='none')VID.sel.clear();
+    else if(a==='x'){VID.selMode=false;VID.sel.clear();}
+    else if(a==='go'){const segs=[...VID.sel.values()].map(clipSeg).filter(Boolean).sort((p,q)=>p.a-q.a);
+      if(!segs.length){toast('Vybrané akce nejsou synchronizované s videem');return;}
+      VID.selMode=false;VID.sel.clear();vRenderList();clipRecord(segs,clipBase()+'_vyber');return;}
+    vRenderList();});
 }
 function vGo(i){
   const L=VID.list;if(!L.length)return;i=Math.max(0,Math.min(L.length-1,i));VID.idx=i;
