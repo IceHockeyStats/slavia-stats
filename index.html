@@ -33,7 +33,7 @@
       await Promise.all([load(FBU+'firebase-auth-compat.js'),load(FBU+'firebase-firestore-compat.js')]);
       firebase.initializeApp(FB_CFG);return firebase;}catch(e){return null;}})(),12000);
   PWA.user=PWA.fb.then(fb=>fb?new Promise(r=>{const un=fb.auth().onAuthStateChanged(u=>{un();r(u||null);});}):null);
-  PWA.isOwner=u=>!!(u&&u.email&&u.email.toLowerCase()===OWNER_EMAIL);
+  PWA.isOwner=u=>!!(u&&u.email&&u.emailVerified&&u.email.toLowerCase()===OWNER_EMAIL);
   window.claude={use:async name=>{
     if(name==='downloads')return downloads;
     const fb=await PWA.fb;if(!fb)return null;
@@ -3246,7 +3246,7 @@ function showLogin(){
   const em=()=>$('#lEm').value.trim(),pw=()=>$('#lPw').value,err=t=>$('#lErr').textContent=t||'';
   const run=async fn=>{err('');try{const fb=await PWA.fb;if(!fb){err('Nepodařilo se připojit – zkontroluj internet.');return;}await fn(fb.auth());}catch(e){err(ERR[e.code]||('Chyba: '+(e.code||e.message)));}};
   $('#lIn').onclick=()=>run(async a=>{await a.signInWithEmailAndPassword(em(),pw());location.reload();});
-  $('#lUp').onclick=()=>run(async a=>{await a.createUserWithEmailAndPassword(em(),pw());location.reload();});
+  $('#lUp').onclick=()=>run(async a=>{const c=await a.createUserWithEmailAndPassword(em(),pw());try{await c.user.sendEmailVerification();}catch(e){}location.reload();});
   $('#lFg').onclick=()=>run(async a=>{if(!em()){err('Vyplň e-mail.');return;}await a.sendPasswordResetEmail(em());err('');toast('Odkaz na nové heslo je v e-mailu');});
   $('#lPw').onkeydown=e=>{if(e.key==='Enter')$('#lIn').click();};
   $('#lSk').onclick=()=>{try{sessionStorage.setItem('pwa-skip','1');}catch(e){}el.remove();};
@@ -3257,6 +3257,11 @@ function accUI(u){
   const c=$('#accCard');if(!c)return;
   c.innerHTML=u?`<h2>Účet</h2><div class="acc"><div style="flex:1">Přihlášen: <b>${esc(u.email)}</b><br><small style="color:#9aa0ab">${PWA.isOwner(u)?'správce – zapisuje zápasy':'prohlížení – vidí zápasy týmu'}</small></div><button class="btn" id="accOut">Odhlásit</button></div>`
     :`<h2>Účet</h2><div class="acc"><div style="flex:1">Nepřihlášen – data jsou jen v tomto zařízení.</div><button class="btn pri" id="accIn">Přihlásit</button></div>`;
+  if(u&&!u.emailVerified){c.insertAdjacentHTML('beforeend',`<div class="hint" style="margin-top:10px;color:#f5a524">⚠ E-mail zatím není potvrzený. Klikni na odkaz v e-mailu (zkontroluj i spam), pak tady klepni na <b>Hotovo</b>. Do té doby se nic nesdílí.</div>
+    <div class="lrow" style="display:flex;gap:8px;margin-top:8px"><button class="btn pri" id="accVer" style="flex:1;margin:0">Hotovo, potvrzeno</button><button class="btn" id="accRe" style="flex:1;margin:0">Poslat e-mail znovu</button></div>`);
+    $('#accVer').onclick=async()=>{await u.reload();if(u.emailVerified){await u.getIdToken(true);location.reload();}else toast('E-mail ještě není potvrzený');};
+    $('#accRe').onclick=async()=>{try{await u.sendEmailVerification();toast('E-mail odeslán');}catch(e){toast('Zkus to za chvíli');}};
+    document.querySelector('#nav [data-v=set]')&&setTimeout(()=>toast('Potvrď e-mail – viz Nastavení → Účet',null,null,6000),800);}
   if(u)$('#accOut').onclick=async()=>{const fb=await PWA.fb;await fb.auth().signOut();location.reload();};
   else $('#accIn').onclick=showLogin;
 }

@@ -4,7 +4,7 @@ rules_version = '2';
 // Prohlížet mohou e-maily, které správce přidá v aplikaci (Archiv → Přístup pro trenéra).
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() { return request.auth != null && request.auth.token.email != null; }
+    function signedIn() { return request.auth != null && request.auth.token.email != null && request.auth.token.email_verified == true; }
     function isOwner() { return signedIn() && request.auth.token.email.lower() == 'dmencl10@gmail.com'; }
     function isReader() {
       return signedIn()
@@ -27,7 +27,7 @@ service cloud.firestore {
     }
     // soukromá záloha každého uživatele (rozehraný zápas, připravené zápasy, archiv)
     match /data/users/{uid}/{doc} {
-      allow read, write: if signedIn() && request.auth.uid == uid;
+      allow read, write: if request.auth != null && request.auth.uid == uid;
     }
   }
 }
