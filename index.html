@@ -805,7 +805,7 @@ body{overflow-x:hidden}
     </div>
     <div class="card ownonly">
       <h2>Záloha</h2>
-      <div class="hint" style="margin:-4px 0 4px">Archiv je uložený jen v tomto prohlížeči. Zálohu si občas stáhni – můžeš ji pak obnovit i na jiném zařízení.</div>
+      <div class="hint" style="margin:-4px 0 4px">Po přihlášení se archiv zálohuje do cloudu automaticky. Zálohu do souboru si můžeš stáhnout navíc.</div>
       <button class="btn" id="bkSave">Stáhnout zálohu archivu</button>
       <button class="btn" id="bkLoad">Obnovit ze zálohy (soubor)</button>
       <input type="file" id="bkFile" accept=".json,application/json,text/plain" style="display:none">
@@ -3228,7 +3228,8 @@ const css=document.createElement('style');css.textContent=`
 .acc{display:flex;align-items:center;gap:10px}.acc b{word-break:break-all}.acc .btn{width:auto;margin:0;padding:8px 12px}
 .rdl{display:flex;flex-direction:column;gap:6px;margin:8px 0}.rdl span{display:flex;justify-content:space-between;align-items:center;background:#16181d;border-radius:9px;padding:8px 10px;font-size:14px}
 .rdl button{background:none;border:0;color:#9aa0ab;font-size:16px}
-.rdadd{display:flex;gap:6px}.rdadd input{flex:1;min-width:0;padding:10px;border-radius:9px;border:1px solid #2a2d35;background:#16181d;color:#fff;font-size:16px}.rdadd .btn{width:auto;margin:0}`;
+.rdadd{display:flex;gap:6px}.rdadd input{flex:1;min-width:0;padding:10px;border-radius:9px;border:1px solid #2a2d35;background:#16181d;color:#fff;font-size:16px}.rdadd .btn{width:auto;margin:0}
+#impBtn{display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;cursor:pointer;margin-bottom:8px}`;
 document.head.appendChild(css);
 
 function showLogin(){
@@ -3283,7 +3284,7 @@ async function readersUI(u){
 function importUI(){
   const demo=$('#demoBtn');if(!demo||$('#impBtn'))return;
   const b=document.createElement('label');b.className='btn ownonly';b.id='impBtn';
-  b.innerHTML='📥 Načíst zápasy ze souboru (soubor pro trenéra)<input type="file" accept=".html,.htm,.json,text/html,application/json" hidden>';
+  b.innerHTML='📥 Načíst soubor pro trenéra<input type="file" accept=".html,.htm,.json,text/html,application/json" hidden>';
   demo.parentNode.insertBefore(b,demo);
   b.querySelector('input').onchange=async e=>{const f=e.target.files[0];if(!f)return;
     try{const t=await f.text();let d;
