@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-29 21:31";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-29 21:46";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -825,7 +825,7 @@ body.inmatch nav{padding-top:0}
   nav .mnav button{padding:5px 1px;font-size:9.5px}
   body.inmatch nav .nrow button[data-v=arch].on{border-radius:10px}
 }
-nav .nbrand{display:none}
+nav .nbrand,nav .nside{display:none}
 /* ===== počítač / velký displej: postranní menu a obsah ve sloupcích ===== */
 @media (min-width:1100px) and (min-height:600px){
   body{padding:0 0 28px 248px!important}
@@ -844,6 +844,27 @@ nav .nbrand{display:none}
   nav .mnav button{padding:9px 12px 9px 18px;font-size:14px}
   nav .mnav button svg{width:18px;height:18px}
   body.inmatch nav .nrow button[data-v=arch].on{border-radius:10px 10px 0 0}
+  body.inmatch .nside #sCurW{display:none}
+  nav .nside{display:flex;flex-direction:column;gap:14px;order:7;flex:1;margin-top:14px;min-height:0}
+  .nside .sl{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--mut);text-transform:uppercase;margin:0 4px 6px}
+  .nside .scard{display:block;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--brand);border-radius:12px;padding:10px 12px;color:var(--txt)}
+  .nside .scard .st{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:var(--mut)}
+  .nside .scard .st i{width:8px;height:8px;border-radius:4px;background:#5b616d}.nside .scard .st i.run{background:#30c48d;box-shadow:0 0 0 3px #30c48d33}
+  .nside .scard .sr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;margin-top:6px;align-items:center;font-size:14px;font-weight:600}
+  .nside .scard .sr b{font-family:var(--fc);font-size:20px;font-weight:800;text-align:right}
+  .nside .scard .sk{margin-top:6px;font-family:var(--fc);font-weight:800;font-size:22px;letter-spacing:.04em}
+  .nside .scard .sk.fin{color:#f5a524;font-size:16px}
+  .nside .rl{display:flex;flex-direction:column;gap:2px}
+  .nside .rl button{display:flex;align-items:center;gap:8px;width:100%;padding:7px 6px;border-radius:8px;color:var(--txt);font-size:13.5px;text-align:left;flex-direction:row}
+  .nside .rl button:hover{background:var(--panel2)}
+  .nside .rl .r{width:34px;flex:none;font-size:11px;font-weight:800;border-radius:5px;padding:2px 0;text-align:center}
+  .nside .rl .r.W{background:#123a28;color:#30c48d}.nside .rl .r.L{background:#3b1215;color:#ff6b70}.nside .rl .r.O{background:#3a2a10;color:#f5a524}.nside .rl .r.T{background:#2a2d35;color:#c9ccd3}
+  .nside .rl .o{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nside .rl .s{font-family:var(--fc);font-weight:700}
+  .nside .sbtn{width:100%;height:40px;border-radius:10px;background:var(--brand);color:#fff;font-weight:700;font-size:14px;justify-content:center}
+  .nside .sfoot{margin-top:auto;border-top:1px solid var(--line);padding:12px 4px 0;font-size:12.5px;color:var(--mut);display:flex;flex-direction:column;gap:4px}
+  .nside .sfoot b{color:var(--txt);font-weight:600}
+  .nside .sfoot .c.ok{color:#30c48d}.nside .sfoot .c.busy{color:#f5a524}
   /* obsah ve dvou sloupcích */
   #v-stats.on,#v-set.on,#v-roster.on,#v-arch.on{column-count:2;column-gap:18px}
   #v-stats.on>*,#v-set.on>*,#v-roster.on>*,#v-arch.on>*{break-inside:avoid}
@@ -1072,6 +1093,7 @@ body{overflow-x:hidden}
   <button data-v="team"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M3 12h18"/><circle cx="7.5" cy="8" r="1" fill="currentColor"/><circle cx="16.5" cy="16" r="1" fill="currentColor"/></svg>Tým</button>
   <button data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="var(--bg)"/><circle cx="15" cy="12" r="2" fill="var(--bg)"/><circle cx="7" cy="18" r="2" fill="var(--bg)"/></svg>Více</button>
   </div>
+  <div class="nside" id="nside"></div>
 </nav>
 
 <div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
@@ -1266,6 +1288,7 @@ function renderClock(){
 }
 let lastSave=0,lastP=0,lastBox='';
 setInterval(()=>{
+  if(S.clock.running)try{sideClock()}catch(e){}
   if(S.clock.running&&elNow()>=perLen(S.period)){stopClock();const ov=S.period===3&&overInfo();
     if(ov){matchEnded(ov);}
     else{toast('Konec '+(S.period<=3?S.period+'. třetiny':'prodloužení')+(S.period===3?' – nerozhodně, pokračuje prodloužení (P)':''));asSchedule(true);}}
@@ -2467,7 +2490,34 @@ function renderAll(skipSettings){
   renderBoard(R.T);renderPeriods();renderPad(R.T);renderIce();renderLast(R.str);if($('#log')&&$('#ov').classList.contains('on'))renderLog(R.str);renderPenbar();renderStats(R);renderPlayers(R);renderClock();renderSO();
   if(!skipSettings){renderSettings();renderRoster();}
   if(document.body.dataset.view==='home')renderHome();
+  renderSide();
 }
+
+/* ---------- boční panel na počítači: aktuální zápas, poslední zápasy, stav ---------- */
+const SIDEQ=window.matchMedia?matchMedia('(min-width:1100px) and (min-height:600px)'):{matches:false};
+function sideClock(){const el=$('#sClk');if(!el)return;const ov=!S.clock.running&&S.events.length&&overInfo();
+  el.textContent=ov?'KONEC':(S.period<=4?mmss(Math.ceil(perLen(S.period)-elNow())):'nájezdy');el.classList.toggle('fin',!!ov);
+  const d=$('#sDot');if(d)d.classList.toggle('run',S.clock.running);}
+function renderSide(){const box=$('#nside');if(!box||!SIDEQ.matches||EMB)return;
+  const pl=document.body.classList.contains('plmode')&&window.PWA&&PWA.player,ro=!pl&&CL.canW===false,own=!pl&&!ro;
+  const sh=n=>(n||'').replace(/^(HC|HK|SK|TJ) /,'');let h='';
+  if(S.events.length||own){const FS=fsc(calc().T),live=S.events.length>0;
+    h+=`<div id="sCurW"><div class="sl">${live?'Aktuální zápas':'Připravený zápas'}</div>
+      <button class="scard" id="sCur"><div class="st"><i id="sDot"></i>${live?(S.period<=3?S.period+'. třetina':S.period===4?'prodloužení':'nájezdy'):(S.date?fmtDate(S.date):'nový zápas')}</div>
+      <div class="sr"><span>${esc(sh(S.home.name))}</span><b>${live?FS.home:''}</b><span>${esc(sh(S.away.name))}</span><b>${live?FS.away:''}</b></div>
+      ${live?'<div class="sk" id="sClk"></div>':''}</button></div>`;}
+  const L=ARCH.filter(a=>!isPrep(a)&&a.id!==S.archId).map(a=>({a,i:matchInfo(a.state)})).sort((x,y)=>(y.a.date||'').localeCompare(x.a.date||'')||y.a.savedAt-x.a.savedAt).slice(0,document.body.classList.contains('inmatch')?4:6);
+  if(L.length)h+=`<div><div class="sl">Poslední zápasy</div><div class="rl">${L.map(({a,i})=>{const my=a.state.my||'home',o=a.state[my==='home'?'away':'home'].name,
+    cls=i.res==='W'&&!i.so&&!i.ot?'W':i.res==='L'&&!i.so&&!i.ot?'L':i.res==='T'?'T':'O';
+    return `<button data-so="${a.id}"><span class="r ${cls}">${i.resL}</span><span class="o">${my==='home'?'vs':'@'} ${esc(sh(o))}</span><span class="s">${i.gf}:${i.ga}</span></button>`;}).join('')}</div></div>`;
+  if(own)h+=`<button class="sbtn" id="sNew">+ Nový zápas</button>`;
+  const cs=!CL.db?['','Data jen v tomto zařízení']:CL.busy?['busy','☁ Ukládám…']:CL.state==='ok'?['ok','☁ Uloženo v cloudu']:['','☁ Bez připojení – uloží se později'];
+  h+=`<div class="sfoot"><span><b>${pl?'Hráč #'+esc(PWA.player):ro?'Trenér':'Správce'}</b> · ${pl?'moje statistiky':ro?'prohlížení':'zapisuje zápasy'}</span><span class="c ${cs[0]}">${cs[1]}</span></div>`;
+  box.innerHTML=h;sideClock();
+  const c=$('#sCur');if(c)c.onclick=()=>hNav(!S.events.length?'roster':(ro||pl||overInfo())?'stats':'game');
+  box.querySelectorAll('[data-so]').forEach(b=>b.onclick=()=>{if(pl){hOpenThen(b.dataset.so,()=>openVideo());return;}openMatch(b.dataset.so);});
+  const n=$('#sNew');if(n)n.onclick=()=>{if(S.events.length)autoSave();newGame();hNav('roster');};}
+if(SIDEQ.addEventListener)SIDEQ.addEventListener('change',()=>renderSide());
 
 /* ---------- úvodní obrazovka ---------- */
 const HI={video:'<rect x="3" y="5" width="14" height="14" rx="2"/><path d="M17 10l4-3v10l-4-3"/>',stats:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
@@ -2539,7 +2589,7 @@ document.body.classList.add('inmatch');
 window.addEventListener('load',()=>{if(!EMB&&!S.clock.running)setTimeout(()=>{if(document.body.dataset.view==='game')hNav('home');},0);});
 const MATCHV=['game','roster','stats','players'];
 document.querySelectorAll('#nav button[data-v]').forEach(b=>b.onclick=()=>{
-  document.body.dataset.view=b.dataset.v;const inM=MATCHV.includes(b.dataset.v);document.body.classList.toggle('inmatch',inM);
+  document.body.dataset.view=b.dataset.v;const inM=MATCHV.includes(b.dataset.v);document.body.classList.toggle('inmatch',inM);setTimeout(()=>{try{renderSide()}catch(e){}},0);
   document.querySelectorAll('#nav button[data-v]').forEach(x=>x.classList.toggle('on',x===b||(inM&&x.dataset.v==='arch')));
   if(b.dataset.v==='team'){rTeam=S.my;renderRoster();}
   if(b.dataset.v==='season')renderArch();
@@ -2696,6 +2746,7 @@ let seasName=null;
 let ARCHQ='';
 function renderArch(){
   if(document.body.dataset.view==='home')setTimeout(renderHome,0);
+  setTimeout(renderSide,0);
   const qi=$('#archQ');if(qi&&!qi.dataset.b){qi.dataset.b=1;qi.oninput=()=>{ARCHQ=qi.value;renderArch();qi.focus();};}
   clStatus();renderStashBtn();
   const ci=matchInfo(S);
@@ -3002,7 +3053,7 @@ $('#shotSet').onclick=exportSet;
 /* ---------- cloud (sdílená databáze) ---------- */
 const CL={db:null,user:null,canW:null,state:'init',cloud:{},q:Promise.resolve(),busy:0,err:'',firstOk:false};
 const isDemo=id=>String(id).startsWith('demo');
-function clStatus(){
+function clStatus(){setTimeout(()=>{try{renderSide()}catch(e){}},0);
   const wasRo=document.body.classList.contains('ro');document.body.classList.toggle('ro',!!EMB||CL.canW===false);
   if(!wasRo&&CL.canW===false&&!EMB){const cur=document.querySelector('#nav button.on');if(cur&&['game','roster'].includes(cur.dataset.v))document.querySelector('#nav [data-v=home]').click();}
   const el=$('#clStat');if(!el)return;
