@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-29 05:23";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-29 21:21";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -1117,7 +1117,9 @@ function asSchedule(force){
 function autoSave(){
   if(!S.events.length||CL.canW===false)return;const sig=stateSig();
   if(S.archId&&sig===S.savedSig&&ARCH.some(a=>a.id===S.archId))return;
-  const ex=S.archId&&ARCH.find(a=>a.id===S.archId),st=snapshot();
+  const ex=S.archId&&ARCH.find(a=>a.id===S.archId);
+  if(ex&&ex.state&&ex.state.vid&&ex.state.vid.link&&!(S.vid&&S.vid.link))S.vid=Object.assign({},S.vid||{},{link:ex.state.vid.link});
+  const st=snapshot();
   const entry={id:ex?ex.id:'m'+Date.now(),date:S.date||(ex&&ex.date)||today(),note:S.note||(ex&&ex.note)||'',savedAt:Date.now(),state:st};
   if(ex)ARCH[ARCH.indexOf(ex)]=entry;else ARCH.push(entry);
   if(!saveArch()){if(!ex)ARCH.pop();return;}
@@ -2577,8 +2579,8 @@ let ARCH=EMB?EMB.archive:(()=>{try{return JSON.parse(localStorage.getItem(AKEY)|
   if(S.archId===MID&&fix(S)){ch=true;}
   if(ch){try{saveArch();save();}catch(e){}window.__fixVo1=1;}}();
 /* převod starších zápasů: v soupisce zápasu jen hráči, kteří nastoupili */
-!function(){if(EMB)return;let ch=false;ARCH.forEach(a=>{if(a.state&&trimDressed(a.state)){a.savedAt=Date.now();ch=true;}});
-  if(S.events.length&&!S.dressV&&overInfo(S)&&trimDressed(S,true)){ch=true;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+!function(){if(EMB)return;let ch=false;ARCH.forEach(a=>{if(a.state&&trimDressed(a.state))ch=true;}); // savedAt se nemění – úprava nesmí přebít novější verzi v cloudu
+  if(S.events.length&&!S.dressV&&overInfo(S)&&trimDressed(S,true)){ch=true;S.savedSig=stateSig();try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
   if(ch){try{saveArch();}catch(e){}}}();
 /* oprava: nájezdy a video zůstaly z předchozího zápasu po „Nový zápas“ */
 !function(){if(EMB)return;let ch=false;const J=x=>JSON.stringify(x);
@@ -3011,9 +3013,16 @@ function clPull(id,meta){
     let st;try{st=JSON.parse(parts.join(''));}catch(e){return;}
     if(!st||!Array.isArray(st.events)||!st.home||!st.away)return;
     const cur=ARCH.find(a=>a.id===id);if(cur&&cur.savedAt>=(meta.savedAt||0))return;
+    trimDressed(st);
     const entry={id,date:String(meta.date||''),note:String(meta.note||''),savedAt:+meta.savedAt||0,state:st};
     if(cur)ARCH[ARCH.indexOf(cur)]=entry;else ARCH.push(entry);
     saveArch();
+    // otevřený zápas: bez neuložených změn ho nahradit novou verzí, jinak aspoň převzít video (odkaz, synchronizaci)
+    if(S.archId===id){
+      if(stateSig()===S.savedSig&&!S.clock.running){const v=document.body.dataset.view;S=normState(clone(st));attachClub();S.archId=id;S.date=entry.date;S.note=entry.note;S.dirty=false;S.savedSig=stateSig();
+        try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}renderAll();}
+      else if(st.vid&&(st.vid.link||(st.vid.pts||[]).length)){const lv=S.vid||{};if(!lv.link&&st.vid.link||(st.vid.pts||[]).length>(lv.pts||[]).length){S.vid=Object.assign({},lv,st.vid);save();}}
+    }
   });
 }
 function clRemoved(id,meta){const loc=ARCH.find(a=>a.id===id);
