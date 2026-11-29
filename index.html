@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-29 03:17";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-29 03:20";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -767,6 +767,49 @@ body.pdfx .rscroll{overflow:visible!important}
 .shotF .sbadge{width:24px;height:24px;margin-right:8px}
 .shotH .sbadge.shl{display:block;width:66px;height:66px;margin:0 auto 10px}
 
+/* ===== úvodní obrazovka (Domů) – světlá, klubová ===== */
+html:has(body[data-view=home]),body[data-view=home]{background:#f3f3f5}
+body[data-view=home] .brandbar{display:none}
+body[data-view=home] .wrap{padding-top:0}
+body[data-view=home] nav{background:#fffffff2;border-top-color:#e4e4e8}
+body[data-view=home] nav button{color:#5b616d}
+body[data-view=home] nav button.on{color:#fff;background:#d7141a}
+#home{color:#16181d;margin:0 -12px}
+#home .hhero{background:#d7141a;color:#fff;padding:calc(18px + env(safe-area-inset-top)) 18px 20px;border-radius:0 0 26px 26px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+#home .hhero .sbadge{width:88px;height:88px}
+#home .hhero b{font-family:var(--fc);font-weight:800;font-size:25px;letter-spacing:.04em}
+#home .hchips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+#home .hchips span{background:rgba(0,0,0,.22);border-radius:20px;padding:5px 12px;font-size:13px;font-weight:600}
+#home .hbody{padding:14px 14px 10px;display:flex;flex-direction:column;gap:12px;max-width:640px;margin:0 auto}
+#home .hcard{background:#fff;border-radius:18px;padding:14px 16px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+#home .hlbl{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.06em;color:#b3080e;text-transform:uppercase}
+#home .hlbl i{width:8px;height:8px;border-radius:4px;background:#d7141a}
+#home .hlbl.g{color:#5b616d}
+#home .hmatch{display:flex;align-items:center;gap:12px}
+#home .hmatch .t{flex:1;min-width:0}
+#home .hmatch .n{font-family:var(--fc);font-weight:700;font-size:20px;margin-top:4px}
+#home .hmatch .n b{font-weight:800}
+#home .hmatch small{font-size:13px;color:#5b616d}
+#home .hbtn{height:48px;padding:0 18px;border-radius:14px;background:#d7141a;color:#fff;font-weight:700;font-size:15px;white-space:nowrap}
+#home .hbtn.s{background:#f0f0f3;color:#16181d}
+#home .hrow{display:flex;gap:8px;margin-top:12px}
+#home .hrow .hbtn{flex:1}
+#home .htiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#home .htiles button{height:68px;border-radius:16px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.08);display:flex;align-items:center;gap:10px;padding:0 14px;color:#16181d;font-weight:700;font-size:15px;text-align:left}
+#home .htiles button span{width:40px;height:40px;flex:none;border-radius:12px;background:#fde8e9;color:#d7141a;display:flex;align-items:center;justify-content:center}
+#home .htiles svg{width:20px;height:20px}
+#home .hres{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #eeeef0;width:100%;text-align:left;color:#16181d}
+#home .hres:last-child{border-bottom:0}
+#home .hres .r{width:38px;height:24px;flex:none;border-radius:6px;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center}
+#home .hres .r.W{background:#dff5ea;color:#0f6b43}#home .hres .r.L{background:#fde8e9;color:#b3080e}#home .hres .r.O{background:#fff1dc;color:#9a5a00}#home .hres .r.T{background:#ececf0;color:#3a3d45}
+#home .hres .o{flex:1;min-width:0;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#home .hres .o em{font-style:normal;color:#5b616d;font-weight:500}
+#home .hres .s{font-family:var(--fc);font-weight:700;font-size:16px}
+#home .hres .d{font-size:12px;color:#5b616d;width:44px;text-align:right}
+#home .hhd{display:flex;justify-content:space-between;align-items:center;margin-bottom:2px}
+#home .hhd button{color:#b3080e;font-weight:700;font-size:13px;padding:6px 0}
+#home .hempty{color:#5b616d;font-size:14px;padding:6px 0}
+
 /* iOS přibližuje obraz při psaní do pole s písmem menším než 16 px */
 @media (pointer:coarse){input,select,textarea{font-size:16px!important}}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -792,6 +835,9 @@ body{overflow-x:hidden}
     </div>
     <div class="brow"><div class="periods" id="periods"></div><div class="penbar" id="penbar"></div></div>
   </div>
+
+  <!-- DOMŮ -->
+  <section class="view" id="v-home"><div id="home"></div></section>
 
   <!-- ZÁPAS -->
   <section class="view on" id="v-game">
@@ -942,6 +988,7 @@ body{overflow-x:hidden}
   <button id="repPdf" class="pri">📄 Uložit PDF</button><button id="repPrint">🖨 Tisk</button><button id="repApp" class="embonly">Procházet interaktivně</button></div><div id="repBody"></div></div>
 
 <nav id="nav">
+  <button data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Domů</button>
   <button data-v="game" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Zápas</button>
   <button data-v="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Statistiky</button>
   <button data-v="players"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.8.8 3 2.6 3.5 5.2"/></svg>Hráči</button>
@@ -2253,16 +2300,70 @@ function renderAll(skipSettings){
   applyColors();const R=calc();
   renderBoard(R.T);renderPeriods();renderPad(R.T);renderIce();renderLast(R.str);if($('#log')&&$('#ov').classList.contains('on'))renderLog(R.str);renderPenbar();renderStats(R);renderPlayers(R);renderClock();renderSO();
   if(!skipSettings){renderSettings();renderRoster();}
+  if(document.body.dataset.view==='home')renderHome();
+}
+
+/* ---------- úvodní obrazovka ---------- */
+const HI={video:'<rect x="3" y="5" width="14" height="14" rx="2"/><path d="M17 10l4-3v10l-4-3"/>',stats:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  players:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5M16 4.5a3.5 3.5 0 0 1 0 7"/>',rep:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/>',
+  arch:'<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/>',roster:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M3 12h18"/>'};
+const hIco=k=>`<span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${HI[k]}</svg></span>`;
+const hNav=v=>{const b=document.querySelector(`#nav [data-v=${v}]`);b&&b.click();};
+function hOpenThen(id,fn){if(S.archId===id){fn();return;}openMatch(id);setTimeout(()=>{if(S.archId===id)fn();},60);}
+function renderHome(){
+  const el=$('#home');if(!el)return;
+  const pl=document.body.classList.contains('plmode')&&window.PWA&&PWA.player,ro=!pl&&(document.body.classList.contains('ro')||CL.canW===false);
+  const own=!pl&&!ro;
+  const L=ARCH.filter(a=>!isPrep(a)).map(a=>({a,i:matchInfo(a.state)})).sort((x,y)=>(y.a.date||'').localeCompare(x.a.date||'')||y.a.savedAt-x.a.savedAt);
+  let pts=0,gf=0,ga=0;L.forEach(({i})=>{pts+=i.res==='W'?(i.so||i.ot?2:3):i.res==='L'?(i.so||i.ot?1:0):1;gf+=i.gf-(i.so&&i.res==='W'?1:0);ga+=i.ga-(i.so&&i.res==='L'?1:0);});
+  const n=L.length,zap=n===1?'zápas':n>=2&&n<=4?'zápasy':'zápasů',bod=pts===1?'bod':pts>=2&&pts<=4?'body':'bodů';
+  const opp=st=>{const m=st.my||'home';return (st[m==='home'?'away':'home'].name||'Soupeř').replace(/^(HC|HK|SK|TJ) /,'');};
+  const myName=(S[S.my]&&S[S.my].name)||'HC Slavia Praha';
+  let card='';
+  if(own){
+    const ci=matchInfo(S),FS=fsc(ci.R.T),live=S.events.length>0;
+    if(live){const per=PER_LABEL[S.period]||S.period,rem=mmss(Math.ceil(perLen(S.period)-elNow()));
+      card=`<div class="hcard"><div class="hmatch"><div class="t"><div class="hlbl"><i></i>${S.archId?'Otevřený zápas':'Rozehraný zápas'}</div>
+        <div class="n">${esc(S.home.name.replace(/^(HC|HK|SK|TJ) /,''))} – ${esc(S.away.name.replace(/^(HC|HK|SK|TJ) /,''))} <b>${FS.home}:${FS.away}</b></div>
+        <small>${S.period<=3?S.period+'. třetina':S.period===4?'prodloužení':'nájezdy'}${S.period<=4?' · zbývá '+rem:''}${S.clock.running?' · hodiny běží':''}</small></div>
+        <button class="hbtn" data-h="cont">Pokračovat</button></div>
+        <div class="hrow"><button class="hbtn s" data-h="new">+ Nový zápas</button></div></div>`;}
+    else card=`<div class="hcard"><div class="hlbl"><i></i>Připravený zápas</div>
+        <div class="hmatch"><div class="t"><div class="n">${esc(S.home.name)} – ${esc(S.away.name)}</div><small>${S[S.my].roster.length} hráčů na soupisce${S.date?' · '+fmtDate(S.date):''}</small></div></div>
+        <div class="hrow"><button class="hbtn s" data-h="setup">Soupeř a nastavení</button><button class="hbtn" data-h="cont">Začít zapisovat</button></div></div>`;
+  }else if(L.length){const {a,i}=L[0],FS=withState(a.state,()=>fsc(calc().T));
+    card=`<div class="hcard"><div class="hlbl g">Poslední zápas · ${fmtDate(a.date)}</div>
+      <div class="hmatch"><div class="t"><div class="n">${esc(a.state.home.name.replace(/^(HC|HK|SK|TJ) /,''))} – ${esc(a.state.away.name.replace(/^(HC|HK|SK|TJ) /,''))} <b>${FS.home}:${FS.away}${i.so?' sn':i.ot?' p':''}</b></div></div></div>
+      <div class="hrow"><button class="hbtn s" data-h="lrep">${pl?'Můj report':'Report'}</button><button class="hbtn" data-h="lvid">${pl?'Moje video':'Video'}</button></div></div>`;}
+  const tiles=pl?`<button data-h="lvid">${hIco('video')}Moje video</button><button data-h="lrep">${hIco('rep')}Můj report</button><button data-h="arch">${hIco('arch')}Zápasy</button>`
+    :`${own?`<button data-h="video">${hIco('video')}Video</button>`:''}<button data-h="stats">${hIco('stats')}Statistiky</button><button data-h="players">${hIco('players')}Hráči</button><button data-h="rep">${hIco('rep')}Reporty</button>${own?`<button data-h="roster">${hIco('roster')}Sestava</button>`:''}<button data-h="arch">${hIco('arch')}Archiv</button>`;
+  const res=L.slice(0,5).map(({a,i})=>{const my=a.state.my||'home',cls=i.res==='W'&&!i.so&&!i.ot?'W':i.res==='L'&&!i.so&&!i.ot?'L':i.res==='T'?'T':'O';
+    return `<button class="hres" data-ho="${a.id}"><span class="r ${cls}">${i.resL}</span><span class="o"><em>${my==='home'?'vs':'@'}</em> ${esc(opp(a.state))}</span><span class="s">${i.gf}:${i.ga}${i.so?' sn':i.ot?' p':''}</span><span class="d">${a.date?fmtDate(a.date).replace(/ \d{4}$/,''):''}</span></button>`;}).join('');
+  el.innerHTML=`<div class="hhero"><span class="sbadge"></span><b>${esc(myName.toUpperCase())}</b>
+      <div class="hchips"><span>${n} ${zap}</span><span>${pts} ${bod}</span><span>skóre ${gf}:${ga}</span></div></div>
+    <div class="hbody">${card}<div class="htiles">${tiles}</div>
+      <div class="hcard"><div class="hhd"><span class="hlbl g">Poslední výsledky</span><button data-h="arch">Archiv ›</button></div>${res||'<div class="hempty">Zatím žádné odehrané zápasy.</div>'}</div></div>`;
+  const last=L[0]&&L[0].a.id;
+  const act={cont:()=>hNav('game'),setup:()=>hNav('set'),stats:()=>hNav('stats'),players:()=>hNav('players'),roster:()=>hNav('roster'),arch:()=>hNav('arch'),
+    new:()=>{if(S.events.length&&(S.dirty||!S.archId))saveMatch(true);else{newGame();hNav('set');}},
+    video:()=>{if(own||S.archId||!last)openVideo();else hOpenThen(last,()=>openVideo());},
+    rep:()=>{if(own)openReport(S.archId||(S.events.length?'cur':null));else if(last)openReport(last);},
+    lrep:()=>{if(!last)return;if(pl)openPlayerReport(PWA.player,last);else openReport(last);},
+    lvid:()=>{if(last)hOpenThen(last,()=>openVideo());}};
+  el.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>act[b.dataset.h]&&act[b.dataset.h]());
+  el.querySelectorAll('[data-ho]').forEach(b=>b.onclick=()=>{if(pl){hOpenThen(b.dataset.ho,()=>openVideo());return;}openMatch(b.dataset.ho);});
 }
 
 /* ---------- nav ---------- */
 document.body.dataset.view='game';
+window.addEventListener('load',()=>{if(!EMB&&!S.clock.running)setTimeout(()=>{if(document.body.dataset.view==='game')hNav('home');},0);});
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{
   document.body.dataset.view=b.dataset.v;
   document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));
-  $('#board').style.display=['roster','set','arch'].includes(b.dataset.v)?'none':'';
+  $('#board').style.display=['roster','set','arch','home'].includes(b.dataset.v)?'none':'';
   if(b.dataset.v==='arch')renderArch();
+  if(b.dataset.v==='home')renderHome();
   window.scrollTo(0,0);
 });
 
@@ -2406,6 +2507,7 @@ function openMatch(id){
 let seasName=null;
 let ARCHQ='';
 function renderArch(){
+  if(document.body.dataset.view==='home')setTimeout(renderHome,0);
   const qi=$('#archQ');if(qi&&!qi.dataset.b){qi.dataset.b=1;qi.oninput=()=>{ARCHQ=qi.value;renderArch();qi.focus();};}
   clStatus();renderStashBtn();
   const ci=matchInfo(S);
@@ -2714,7 +2816,7 @@ const CL={db:null,user:null,canW:null,state:'init',cloud:{},q:Promise.resolve(),
 const isDemo=id=>String(id).startsWith('demo');
 function clStatus(){
   const wasRo=document.body.classList.contains('ro');document.body.classList.toggle('ro',!!EMB||CL.canW===false);
-  if(!wasRo&&CL.canW===false&&!EMB){const cur=document.querySelector('#nav button.on');if(cur&&['game','roster'].includes(cur.dataset.v))document.querySelector('#nav [data-v=arch]').click();}
+  if(!wasRo&&CL.canW===false&&!EMB){const cur=document.querySelector('#nav button.on');if(cur&&['game','roster'].includes(cur.dataset.v))document.querySelector('#nav [data-v=home]').click();}
   const el=$('#clStat');if(!el)return;
   const n=Object.keys(CL.cloud).length,ro=CL.canW===false;
   const m={
@@ -3995,7 +4097,7 @@ async function playerMode(u){
   if(!u||PWA.isOwner(u))return;await PWA.role;if(!PWA.player)return;
   document.body.classList.add('plmode');Object.assign(VID.f,{pl:PWA.player,type:'shf'});
   const bb=document.querySelector('#brandbar small');if(bb)bb.textContent='moje statistiky';
-  const go=()=>{if(!ARCH.length){setTimeout(go,800);return;}document.querySelector('#nav [data-v=arch]').click();renderArch();};
+  const go=()=>{if(!ARCH.length){setTimeout(go,800);return;}document.querySelector('#nav [data-v=home]').click();};
   setTimeout(go,600);
 }
 // import zápasů ze souboru pro trenéra (.html) nebo zálohy (.json)
