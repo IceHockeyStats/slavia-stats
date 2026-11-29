@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-29 01:38";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-29 01:42";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -3109,7 +3109,8 @@ function revShow(){
 }
 function revPlay(){
   const v=vEl(),x=REV.L[REV.i];if(!v||!x)return;
-  const go=()=>{v.currentTime=Math.max(0,x.v-4);v.play().catch(()=>{});
+  {const nv=vidT(x.e.per,evT(x.e));if(nv!=null)x.v=nv;} // vždy podle aktuální synchronizace
+  const go=()=>{v.currentTime=Math.max(0,x.v-vState().pre);v.play().catch(()=>{}); // stejný předstih jako při klepnutí v seznamu
     const stop=()=>{if(!REV.on||REV.L[REV.i]!==x){v.removeEventListener('timeupdate',stop);return;}if(v.currentTime>=x.v+2){v.pause();v.removeEventListener('timeupdate',stop);}};
     v.addEventListener('timeupdate',stop);};
   if(v.readyState>=1)go();else v.addEventListener('loadedmetadata',go,{once:true});
