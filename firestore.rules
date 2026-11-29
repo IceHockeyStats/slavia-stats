@@ -40,6 +40,13 @@ service cloud.firestore {
     match /private/{doc} {
       allow read, write: if isOwner();
     }
+    // registrace – každý zapíše jen sám sebe, celý seznam vidí jen správce
+    match /registrations/{uid} {
+      allow read, delete: if isOwner();
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email','created','last','verified'])
+        && request.resource.data.email == request.auth.token.email.lower();
+    }
     // soukromá záloha každého uživatele (rozehraný zápas, připravené zápasy, archiv)
     match /data/users/{uid}/{doc} {
       allow read, write: if request.auth != null && request.auth.uid == uid;

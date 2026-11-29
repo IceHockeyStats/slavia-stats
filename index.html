@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-29 03:20";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-29 05:13";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -4018,6 +4018,9 @@ const css=document.createElement('style');css.textContent=`
 .acc{display:flex;align-items:center;gap:10px}.acc b{word-break:break-all}.acc .btn{width:auto;margin:0;padding:8px 12px}
 .rdl{display:flex;flex-direction:column;gap:6px;margin:8px 0}.rdl span{display:flex;justify-content:space-between;align-items:center;background:#16181d;border-radius:9px;padding:8px 10px;font-size:14px}
 .rdl button{background:none;border:0;color:#9aa0ab;font-size:16px}
+.rgl{display:flex;flex-direction:column;gap:6px;margin:8px 0}.rgi{display:flex;gap:8px;align-items:flex-start;background:#16181d;border-radius:9px;padding:9px 10px}.rgt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.rgt b{font-size:14px;word-break:break-all}.rgt small{font-size:12px;color:#9aa0ab}
+.rga{display:flex;gap:6px;margin-top:6px}.rga select{flex:1;min-width:0;padding:8px;border-radius:8px;border:1px solid #2a2d35;background:#0d0e11;color:#fff;font-size:15px}.rga button{padding:8px 12px;border-radius:8px;border:0;background:#d7141a;color:#fff;font-weight:700;font-size:13px}
+.rgi>button{background:none;border:0;color:#9aa0ab;font-size:15px;padding:4px}.rgi>button.arm{color:#ff6b70;font-size:12px;font-weight:700}
 .rdadd{display:flex;gap:6px}.rdadd input{flex:1;min-width:0;padding:10px;border-radius:9px;border:1px solid #2a2d35;background:#16181d;color:#fff;font-size:16px}.rdadd .btn{width:auto;margin:0}.rdadd select{background:#16181d;color:#fff;border:1px solid #2a2d35;border-radius:9px;padding:8px;font-size:16px;max-width:42%}.rdl span>span{display:block;background:none;padding:0}
 #impBtn{display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;cursor:pointer;margin-bottom:8px}`;
 document.head.appendChild(css);
@@ -4069,20 +4072,38 @@ async function readersUI(u){
       if(r.length){for(const em of r)if(!list.find(x=>x.em===em)){await col.doc(em).set({role:'coach'});list.push({em,role:'coach'});}
         await fs.doc('config/access').set({readers:[]});}}catch(e){}};
   const ros=()=>sortRoster(S[S.my].roster.filter(p=>p.pos!=='G'||true));
+  let regs=[];const rcol=fs.collection('registrations');
+  const loadRegs=async()=>{try{const q=await rcol.get();regs=q.docs.map(d=>({uid:d.id,...d.data()})).sort((a,b)=>(b.created||'').localeCompare(a.created||''));}catch(e){regs=null;}};
+  const fdt=x=>{const d=new Date(x);return isNaN(d)?'':d.toLocaleDateString('cs-CZ',{day:'numeric',month:'numeric',year:'numeric'})+' '+d.toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit'});};
   const draw=()=>{const em=emAll(),cand=ros().filter(p=>em[p.n]&&!list.find(x=>x.em===em[p.n]));
     const lbl=x=>x.role==='player'?`hráč #${esc(x.n||'')} ${esc(prName(x.n||''))}`:'trenér / realizační tým';
     box.innerHTML=`<div style="font-size:13px;line-height:1.5">Každý si v aplikaci vytvoří účet se svým e-mailem a potvrdí ho. Ty jeho e-mail přidáš sem. <b>Trenér</b> vidí všechny zápasy, sezónu, profily a video. <b>Hráč</b> vidí totéž (data týmu), aplikace mu ale rovnou otevře jeho profil a jeho střídání ve videu. Nikdo kromě tebe nic nezmění.<br>Adresa aplikace: <b>${esc(location.origin+location.pathname)}</b></div>
       <div class="rdl">${list.length?list.sort((a,b)=>(a.role>b.role?1:-1)||(+(a.n||0))-(+(b.n||0))).map(x=>`<span><span>${esc(x.em)}<br><small style="color:#9aa0ab">${lbl(x)}</small></span><button data-rdel="${esc(x.em)}">✕</button></span>`).join(''):'<span style="color:#9aa0ab">Zatím nikdo</span>'}</div>
       <div class="rdadd"><input id="rdEm" type="email" placeholder="e-mail"><select id="rdRole"><option value="coach">Trenér</option>${ros().map(p=>`<option value="${esc(p.n)}">Hráč #${esc(p.n)} ${esc(surname(p.name)||'')}</option>`).join('')}</select><button class="btn pri" id="rdAdd">Přidat</button></div>
-      ${cand.length?`<button class="btn" id="rdAll" style="margin-top:8px">Dát přístup hráčům s e-mailem v sestavě (${cand.length})</button>`:''}`;
+      ${cand.length?`<button class="btn" id="rdAll" style="margin-top:8px">Dát přístup hráčům s e-mailem v sestavě (${cand.length})</button>`:''}
+      <div style="margin-top:16px;font-weight:700">Registrovaní uživatelé${regs&&regs.length?` (${regs.length})`:''}</div>
+      ${regs===null?'<div class="hint">Seznam registrací se nepodařilo načíst – zkontroluj, že máš ve Firebase zveřejněná aktuální pravidla.</div>':!regs.length?'<div class="hint">Zatím se nikdo nový nezaregistroval. (Registrace starší než tato funkce najdeš ve Firebase konzoli → Authentication → Users.)</div>':
+      `<div class="rgl">${regs.map(r=>{const a=list.find(x=>x.em===r.email);return `<div class="rgi"><div class="rgt"><b>${esc(r.email)}</b><small>${r.created?'registrace '+fdt(r.created)+' · ':''}naposledy ${fdt(r.last)}${r.verified?'':' · <span style="color:#f5a524">e-mail nepotvrzen</span>'}</small>
+        ${a?`<small style="color:#30c48d">✓ přístup: ${lbl(a)}</small>`:`<div class="rga"><select data-rgr="${esc(r.email)}"><option value="">– dát přístup –</option><option value="coach">Trenér</option>${ros().map(p=>`<option value="${esc(p.n)}">Hráč #${esc(p.n)} ${esc(surname(p.name)||'')}</option>`).join('')}</select><button data-rgok="${esc(r.email)}">Dát přístup</button></div>`}</div>
+        <button data-rgdel="${esc(r.uid)}" title="Odebrat ze seznamu registrací">✕</button></div>`;}).join('')}</div>`}`;
     const add=async(em,role)=>{em=em.trim().toLowerCase();if(!/^\S+@\S+\.\S+$/.test(em)){toast('Neplatný e-mail');return false;}
       const d=role==='coach'?{role:'coach'}:{role:'player',n:role};try{await col.doc(em).set(d);list=list.filter(x=>x.em!==em);list.push({em,...d});return true;}catch(e){toast('Nepodařilo se uložit ('+(e.code||'')+')');return false;}};
     $('#rdRole').onchange=e=>{const v=e.target.value;if(v!=='coach'&&emGet(v))$('#rdEm').value=emGet(v);};
     $('#rdAdd').onclick=async()=>{if(await add($('#rdEm').value,$('#rdRole').value)){toast('Přístup přidán');draw();}};
     $('#rdAll')&&($('#rdAll').onclick=async()=>{const em=emAll();for(const p of cand)await add(em[p.n],p.n);toast('Přidáno: '+cand.length);draw();});
+    box.querySelectorAll('[data-rgok]').forEach(b=>b.onclick=async()=>{const em=b.dataset.rgok,sel=box.querySelector(`[data-rgr="${CSS.escape(em)}"]`),v=sel&&sel.value;if(!v){toast('Vyber trenéra nebo hráče');return;}
+      if(await add(em,v)){if(v!=='coach'&&!emGet(v))try{emSet(v,em);}catch(e){}toast('Přístup přidán');draw();}});
+    box.querySelectorAll('[data-rgdel]').forEach(b=>b.onclick=async()=>{if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Opravdu?';setTimeout(()=>{if(b.isConnected){b.classList.remove('arm');b.textContent='✕';}},3000);return;}
+      try{await rcol.doc(b.dataset.rgdel).delete();regs=regs.filter(r=>r.uid!==b.dataset.rgdel);}catch(e){toast('Nepodařilo se');}draw();});
+    const nw=regs?regs.filter(r=>!list.find(x=>x.em===r.email)).length:0;if(sm)sm.textContent='Přístup pro trenéry a hráče'+(nw?` · nové registrace: ${nw}`:'');
     box.querySelectorAll('[data-rdel]').forEach(b=>b.onclick=async()=>{try{await col.doc(b.dataset.rdel).delete();list=list.filter(x=>x.em!==b.dataset.rdel);toast('Přístup odebrán');}catch(e){toast('Nepodařilo se');}draw();});};
-  await load();draw();
-  const det=box.closest('details');if(det)det.addEventListener('toggle',()=>{if(det.open)draw();});
+  await load();await loadRegs();draw();
+  const det=box.closest('details');if(det)det.addEventListener('toggle',async()=>{if(det.open){await loadRegs();draw();}});
+}
+// každý přihlášený (kromě správce) se zapíše do seznamu registrací – vidí ho jen správce
+async function regPing(u){
+  if(!u||!u.email||PWA.isOwner(u))return;
+  try{const fb=await PWA.fb;await fb.firestore().doc('registrations/'+u.uid).set({email:u.email.toLowerCase(),created:(u.metadata&&u.metadata.creationTime)?new Date(u.metadata.creationTime).toISOString():'',last:new Date().toISOString(),verified:!!u.emailVerified},{merge:true});}catch(e){}
 }
 // e-maily hráčů: soukromý dokument jen pro správce
 async function emailsSync(u){
@@ -4126,7 +4147,7 @@ function importUI(){
 (async()=>{
   importUI();
   const fb=await PWA.fb,u=fb?await PWA.user:null;
-  accUI(u);readersUI(u);emailsSync(u);playerMode(u);
+  accUI(u);readersUI(u);emailsSync(u);playerMode(u);regPing(u);
   let skip=false;try{skip=sessionStorage.getItem('pwa-skip')==='1';}catch(e){}
   if(fb&&!u&&!skip)showLogin();
 })();
