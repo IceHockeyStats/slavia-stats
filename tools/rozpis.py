@@ -34,6 +34,7 @@ def main():
     while start < total and start < 400:
         u = BASE + '/seznam-zapasu?' + Q + '&start=%d&count=30&actionType=default&do=more' % start
         doc = get(u, ajax=True)
+        os.makedirs('tools/debug', exist_ok=True); open('tools/debug/more%d.txt' % start, 'w').write(doc[:200000])
         try:
             j = json.loads(doc); doc = ''.join(v for v in (j.get('snippets') or {}).values())
         except Exception: pass
@@ -55,7 +56,7 @@ def main():
         if sc:
             m['score'] = [int(sc.group(1)), int(sc.group(2))]
             if sc.group(3): m['dec'] = 'so' if sc.group(3).lower() == 'sn' else 'ot'
-        elif r['stav']: m['state'] = r['stav']
+        elif r['stav'] and r['stav'] != 'Připraveno': m['state'] = r['stav']
         if r['akce']: m['note'] = r['akce']
         o = old.get(r['id']) or {}
         if o.get('venue'): m['venue'] = o['venue']
