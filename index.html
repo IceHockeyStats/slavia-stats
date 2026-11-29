@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-29 02:27";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-29 02:45";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -2918,6 +2918,8 @@ function rtWall(per,g,k){
   return best?best.w+(g-best.g)*1000:null;
 }
 const vK=e=>e&&e.type==='fo'?'fo':'';
+// čas záznamu ve videu; e.vo = ruční posun videa u záznamu z kontroly (zápasový čas se nemění)
+function vEv(e){const v=vidT(e.per,evT(e),vK(e));return v==null?null:v+(+e.vo||0);}
 function vidT(per,g,k){
   const P=vState().pts;if(!P.length)return null;
   if(rtHas(per)){
@@ -2949,7 +2951,7 @@ function vList(){
     if(f.pl){const n=f.pl,inv=(e.team===my?[e.p,e.a1,e.a2]:[e.opp,e.sh]);
       if(!inv.includes(n)&&!(f.plOn&&((e.ice&&e.ice[my])||[]).includes(n)))return false;}
     return true;
-  }).sort((a,b)=>a.per-b.per||evT(a)-evT(b)||a.id-b.id).map(e=>({e,per:e.per,g:evT(e),time:e.time,v:vidT(e.per,evT(e),vK(e)),sit:sitOf(e),cat:vCat(e),html:vText(e)}));
+  }).sort((a,b)=>a.per-b.per||evT(a)-evT(b)||a.id-b.id).map(e=>({e,per:e.per,g:evT(e),time:e.time,v:vEv(e),sit:sitOf(e),cat:vCat(e),html:vText(e)}));
 }
 // střídání: s vybraným hráčem jeho střídání, jinak výměny formací (hráči, kteří šli na led zároveň)
 function vShifts(){
@@ -3129,7 +3131,7 @@ function revDel(ev){const b=ev.currentTarget,x=REV.L[REV.i];if(!x)return;
   const v=vEl();v&&v.pause();S.events=S.events.filter(y=>y!==x.e);S.dirty=true;save();renderAll();toast('Záznam smazán');revAfter();}
 function revPlay(){
   const v=vEl(),x=REV.L[REV.i];if(!v||!x)return;
-  {const nv=vidT(x.e.per,evT(x.e),vK(x.e));if(nv!=null)x.v=nv;} // vždy podle aktuální synchronizace
+  {const nv=vEv(x.e);if(nv!=null)x.v=nv;} // vždy podle aktuální synchronizace
   const go=()=>{v.currentTime=Math.max(0,x.v-vState().pre);v.play().catch(()=>{}); // stejný předstih jako při klepnutí v seznamu
     const stop=()=>{if(!REV.on||REV.L[REV.i]!==x){v.removeEventListener('timeupdate',stop);return;}if(v.currentTime>=x.v+2){v.pause();v.removeEventListener('timeupdate',stop);}};
     v.addEventListener('timeupdate',stop);};
@@ -3143,13 +3145,12 @@ function revMark(k){
 function revNow(){
   const v=vEl(),x=REV.L[REV.i];if(!v||!x)return;v.pause();
   const e=x.e,d=v.currentTime-x.v;
-  if(rtHas(e.per)){ // přesná synchronizace: chyba je v čase záznamu
-    const g=Math.max(0,Math.min(perLen(e.per),evT(e)+d));e.time=Math.floor(g);if(e.tt!=null)e.tt=Math.round(g*100)/100;
-    if(S.logV&&e.ice)TEAMS.forEach(t=>{if((S.shiftLog[t]||[]).length&&!(e.iceM&&e.iceM[t]))e.ice[t]=iceAt(t,e.per,g);});
-    toast(`Čas záznamu posunut o ${d>0?'+':''}${Math.round(d)} s`);
+  if(rtHas(e.per)){ // posune se jen místo ve videu – zápasový čas, statistiky ani hráči na ledě se nemění
+    e.vo=Math.round(((+e.vo||0)+d)*100)/100;if(!e.vo)delete e.vo;
+    toast(`Video u záznamu posunuto o ${d>0?'+':''}${Math.round(d)} s – zápasový čas beze změny`);
   }else{vAddPt(e.per,evT(e),'akce '+PER_LABEL[e.per]+' '+mmss(e.time),vK(e));}
   e.vchk='moved';REV.c.mv++;revSave();
-  REV.L=REV.L.map(y=>({...y,v:vidT(y.per,y.e?evT(y.e):y.g,y.e?vK(y.e):'fo')}));REV.i++;revShow();
+  REV.L=REV.L.map(y=>({...y,v:y.e?vEv(y.e):vidT(y.per,y.g,'fo')}));REV.i++;revShow();
 }
 function revEnd(){
   REV.on=false;const c=REV.c,bad=S.events.filter(e=>e.vchk==='bad').length;
@@ -3179,7 +3180,7 @@ function batSegs(n){
     else if(['shot','miss'].includes(e.type)&&mine&&e.p===n&&o.shots)k='s';
     else if(e.type==='block'&&!mine&&e.sh===n&&o.shots)k='s';
     else if(e.type==='fo'&&o.fo&&((mine&&e.p===n)||(!mine&&e.opp===n)))k='f';
-    if(k)items.push({e,per:e.per,g:evT(e),time:e.time,v:vidT(e.per,evT(e),vK(e)),html:evText(e)});});
+    if(k)items.push({e,per:e.per,g:evT(e),time:e.time,v:vEv(e),html:evText(e)});});
   if(o.shf)(S.shiftLog&&S.shiftLog[my]||[]).filter(x=>x.n===n&&x.e!=null).forEach(x=>items.push({per:x.per,g:x.s,time:Math.floor(x.s),v:vidT(x.per,x.s,'fo'),vEnd:vidT(x.per,x.e),shift:1,html:'Střídání #'+n+' '+mmss(x.s)+'–'+mmss(x.e)}));
   const sg=items.map(clipSeg).filter(Boolean).sort((a,b)=>a.a-b.a),out=[];
   sg.forEach(q=>{const l=out[out.length-1];if(l&&q.a<=l.b+1){l.b=Math.max(l.b,q.b);}else out.push({...q});});
