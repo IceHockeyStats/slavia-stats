@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-29 01:27";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-29 01:38";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -182,6 +182,7 @@ body.plmode #nav [data-v=game],body.plmode #nav [data-v=stats],body.plmode #nav 
 #vidv .vbad{display:inline-block;background:#7f1d1d;color:#fecaca;font-size:11px;font-weight:700;border-radius:5px;padding:1px 5px;margin-right:3px}
 .vbad{display:inline-block;background:#7f1d1d;color:#fecaca;font-size:11px;font-weight:700;border-radius:5px;padding:1px 5px;margin-right:3px}
 #vidv .vokb{color:#22c55e;font-weight:800}
+#vidv .vtodo{color:#6b7280;font-weight:700}
 #vidv .rvb{margin:0 10px 10px;padding:10px;border:1px solid #2a2d35;border-left:4px solid var(--tc);border-radius:12px;background:#14161b}
 #vidv .rvh{display:flex;justify-content:space-between;font-size:13px;color:#cfd3da}
 #vidv .rvbar{height:5px;background:#2a2d35;border-radius:3px;margin:6px 0 8px;overflow:hidden}#vidv .rvbar i{display:block;height:100%;background:#d7141a}
@@ -2925,9 +2926,10 @@ const vAtt=e=>e.type==='block'?other(e.team):e.team; // čí akce (u bloku stř�
 function vList(){
   const f=VID.f,st=sim().str,my=S.my;
   const sitOf=e=>{let s=st[e.id]||'';if(e.type==='block')s=s==='PP'?'SH':s==='SH'?'PP':s;return s||'EV';};
-  const T={att:['goal','shot','miss','block'],sog:['goal','shot'],goal:['goal'],fo:['fo'],hit:['hit'],blk:['block'],pen:['pen'],all:null,bad:null}[f.type];
+  const T={att:['goal','shot','miss','block'],sog:['goal','shot'],goal:['goal'],fo:['fo'],hit:['hit'],blk:['block'],pen:['pen'],all:null,bad:null,todo:null}[f.type];
   return S.events.filter(e=>{
     if(f.type==='bad'&&e.vchk!=='bad')return false;
+    if(f.type==='todo'&&e.vchk)return false;
     if(T&&!T.includes(e.type))return false;
     if(f.type==='blk'&&!(e.type==='block'))return false;
     const at=f.type==='blk'?e.team:vAtt(e);
@@ -2989,7 +2991,7 @@ function openVideo(pre){
     <div class="vright">
       <details class="vsync" id="vSyncD" ${vState().pts.length?'':'open'}><summary id="vSyncS"></summary><div id="vSync"></div></details>
       <div class="vfil">
-        <select id="vfType">${[['shf','Střídání'],['att','Všechny střely'],['sog','Střely na branku + góly'],['goal','Góly'],['fo','Buly'],['hit','Hity'],['blk','Bloky'],['pen','Vyloučení'],['all','Všechny události'],['bad','⚠ Označené (nesedí s videem)']].map(([v,l])=>`<option value="${v}" ${VID.f.type===v?'selected':''}>${l}</option>`).join('')}</select>
+        <select id="vfType">${[['shf','Střídání'],['att','Všechny střely'],['sog','Střely na branku + góly'],['goal','Góly'],['fo','Buly'],['hit','Hity'],['blk','Bloky'],['pen','Vyloučení'],['all','Všechny události'],['todo','◻ Nezkontrolované'],['bad','⚠ Označené (nesedí s videem)']].map(([v,l])=>`<option value="${v}" ${VID.f.type===v?'selected':''}>${l}</option>`).join('')}</select>
         <select id="vfTeam"><option value="">Oba týmy</option><option value="my" ${VID.f.team==='my'?'selected':''}>${esc(S[my].name)}</option><option value="op" ${VID.f.team==='op'?'selected':''}>${esc(S[other(my)].name)}</option></select>
         <select id="vfPl"><option value="">Všichni hráči</option>${ros.map(p=>`<option value="${p.n}" ${VID.f.pl===p.n?'selected':''}>#${p.n} ${esc(surname(p.name)||'')}</option>`).join('')}</select>
         <select id="vfPer"><option value="">Všechny třetiny</option>${[1,2,3,4].filter(p=>p<4||S.events.some(e=>e.per===4)).map(p=>`<option value="${p}" ${VID.f.per==p?'selected':''}>${p<4?p+'. třetina':'Prodloužení'}</option>`).join('')}</select>
@@ -3095,9 +3097,9 @@ function revShow(){
   if(REV.i>=REV.L.length){revEnd();return;}
   const x=REV.L[REV.i],e=x.e,tm=e.type==='block'&&!e.p?other(e.team):e.team,v=vEl();
   box.innerHTML=`<div class="rvb" style="--tc:${S[tm].color}">
-    <div class="rvh"><b>🔍 Kontrola ${REV.i+1} / ${REV.L.length}</b><span>✓ ${REV.c.ok} · ✗ ${REV.c.bad} · ⏱ ${REV.c.mv}</span></div>
+    <div class="rvh"><b>🔍 Kontrola ${REV.i+1} / ${REV.L.length}</b><span>zkontrolováno ${REV.L.filter(y=>y.e.vchk).length} z ${REV.L.length}</span></div>
     <div class="rvbar"><i style="width:${100*REV.i/REV.L.length}%"></i></div>
-    <div class="rve"><em class="vtm">${esc(S[tm].name)}</em><b>${PER_LABEL[e.per]} ${mmss(e.time)}</b> · ${evText(e)}${e.vchk==='bad'?' <span class="vbad">✗ označeno</span>':''}</div>
+    <div class="rve"><em class="vtm">${esc(S[tm].name)}</em><b>${PER_LABEL[e.per]} ${mmss(e.time)}</b> · ${evText(e)}${e.vchk==='bad'?' <span class="vbad">✗ označeno</span>':e.vchk==='ok'?' <span class="vokb">✓ už zkontrolováno</span>':e.vchk==='moved'?' <span class="vokb">✓⏱ čas už opraven</span>':e.vchk==='fixed'?' <span class="vokb">✓✎ už opraveno</span>':''}</div>
     <div class="rvbtn"><button class="ok" id="rvOk">✓ Sedí</button><button class="bad" id="rvBad">✗ Nesedí</button></div>
     <div class="rvbtn sm"><button id="rvNow" title="Zastav video v okamžiku akce a klepni">⏱ Akce je teď</button><button id="rvAg">↻ Znovu</button><button id="rvPrev">‹ Zpět</button><button id="rvEnd">Konec</button></div>
     <div class="rvhint">Na počítači: Enter = sedí · X = nesedí · T = akce je teď · R = znovu · mezerník = pauza</div></div>`;
@@ -3250,11 +3252,12 @@ function clipSeg(y){const pre=vState().pre;if(!y||y.v==null)return null;const a=
 function closeVideo(){REV.on=false;document.body.classList.remove('vrev');const v=vEl();if(v)v.pause();$('#vidv')&&$('#vidv').classList.remove('on');document.body.classList.remove('vopen');}
 function vRenderList(){
   VID.list=VID.f.type==='shf'?vShifts():vList();const L=VID.list,synced=vState().pts.length>0;
-  $('#vCnt').textContent=L.length+(VID.f.type==='shf'?' střídání':' akcí')+(synced?'':' · video zatím není synchronizované');
+  const ck=L.filter(x=>x.e&&x.e.vchk).length,ne=L.filter(x=>x.e).length;
+  $('#vCnt').textContent=L.length+(VID.f.type==='shf'?' střídání':' akcí')+(ne&&synced?` · zkontrolováno ${ck} z ${ne}`:'')+(synced?'':' · video zatím není synchronizované');
   const sn=t=>esc(S[t].name.replace(/^(HC|HK|SK|TJ|HSC)\s+/i,''));
   $('#vList').innerHTML=L.length?L.map((x,i)=>{const tm=x.e?(x.e.type==='block'&&!x.e.p?other(x.e.team):x.e.team):S.my,op=tm!==S.my;
     return `<div class="vit ${i===VID.idx?'on':''} ${op?'op':'my'}" data-vi="${i}" style="--tc:${S[tm].color}">${VID.selMode?`<button class="vck ${VID.sel.has(vKey(x))?'on':''}" data-vk="${i}">✓</button>`:''}<i class="vd c${x.cat}"></i>
-     <span class="vt">${PER_LABEL[x.per]} ${mmss(x.time)}</span><span class="vx2"><em class="vtm">${sn(tm)}</em>${x.e&&x.e.vchk==='bad'?'<span class="vbad">✗ nesedí</span> ':x.e&&x.e.vchk?'<span class="vokb">✓</span> ':''}${x.html}${x.e&&x.sit!=='EV'&&['goal','shot','miss','block'].includes(x.e.type)?` <em class="vs ${x.sit}">${x.sit}</em>`:''}</span>
+     <span class="vt">${PER_LABEL[x.per]} ${mmss(x.time)}</span><span class="vx2"><em class="vtm">${sn(tm)}</em>${x.e&&x.e.vchk==='bad'?'<span class="vbad">✗ nesedí</span> ':x.e&&x.e.vchk?`<span class="vokb" title="zkontrolováno">✓${x.e.vchk==='moved'?'⏱':x.e.vchk==='fixed'?'✎':''}</span> `:'<span class="vtodo" title="nezkontrolováno">◻</span> '}${x.html}${x.e&&x.sit!=='EV'&&['goal','shot','miss','block'].includes(x.e.type)?` <em class="vs ${x.sit}">${x.sit}</em>`:''}</span>
      <button class="vsy" data-vs="${i}" title="Synchronizovat: tahle akce je ve videu právě teď">⟲</button></div>`;}).join(''):'<div class="hint" style="padding:14px">Žádné akce pro tento výběr.</div>';
   document.querySelectorAll('[data-vi]').forEach(r=>r.onclick=ev=>{if(ev.target.closest('[data-vs],[data-vk]'))return;vGo(+r.dataset.vi);});
   document.querySelectorAll('[data-vk]').forEach(b=>b.onclick=()=>{const x=VID.list[+b.dataset.vk],k=vKey(x);if(VID.sel.has(k))VID.sel.delete(k);else VID.sel.set(k,x);b.classList.toggle('on');vSelBar();});
