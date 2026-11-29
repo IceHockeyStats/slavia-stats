@@ -1,1 +1,423 @@
-{}
+{
+ "season": "2026",
+ "team": "HC Slavia Praha",
+ "league": "ELJ",
+ "total": 45,
+ "matches": [
+  {
+   "id": "211611",
+   "date": "2026-09-04",
+   "time": "18:00",
+   "round": "1",
+   "no": "3007",
+   "home": "HC Slavia Praha",
+   "away": "BANES Motor České Budějovice",
+   "score": [
+    2,
+    0
+   ],
+   "venue": "Praha, Zimní stadion Eden"
+  },
+  {
+   "id": "211619",
+   "date": "2026-09-05",
+   "time": "12:00",
+   "round": "2",
+   "no": "3015",
+   "home": "HC Slavia Praha",
+   "away": "HC Dukla Jihlava",
+   "score": [
+    3,
+    5
+   ],
+   "venue": "Praha, Zimní stadion Eden"
+  },
+  {
+   "id": "211621",
+   "date": "2026-09-11",
+   "time": "18:15",
+   "round": "3",
+   "no": "3017",
+   "home": "HC Sparta Praha",
+   "away": "HC Slavia Praha",
+   "score": [
+    4,
+    1
+   ],
+   "venue": "Praha - Holešovice, Sportovní hala Fortuna"
+  },
+  {
+   "id": "211630",
+   "date": "2026-09-12",
+   "time": "13:00",
+   "round": "4",
+   "no": "3026",
+   "home": "Rytíři Kladno",
+   "away": "HC Slavia Praha",
+   "score": [
+    8,
+    7
+   ],
+   "venue": "Kladno, ČEZ STADION Kladno"
+  },
+  {
+   "id": "211641",
+   "date": "2026-09-18",
+   "time": "15:00",
+   "round": "5",
+   "no": "3037",
+   "home": "HC Slavia Praha",
+   "away": "BYD Energie Karlovy Vary",
+   "score": [
+    2,
+    3
+   ],
+   "dec": "ot",
+   "venue": "Praha, Zimní stadion Eden"
+  },
+  {
+   "id": "211649",
+   "date": "2026-09-19",
+   "time": "11:15",
+   "round": "6",
+   "no": "3045",
+   "home": "HC Slavia Praha",
+   "away": "HC Litvínov",
+   "score": [
+    7,
+    2
+   ],
+   "venue": "Praha, Zimní stadion Eden"
+  },
+  {
+   "id": "211655",
+   "date": "2026-09-25",
+   "time": "18:00",
+   "round": "7",
+   "no": "3051",
+   "home": "HC Oceláři Třinec",
+   "away": "HC Slavia Praha",
+   "score": [
+    3,
+    1
+   ],
+   "venue": "Třinec, CCM Arena"
+  },
+  {
+   "id": "211664",
+   "date": "2026-09-26",
+   "time": "12:00",
+   "round": "8",
+   "no": "3060",
+   "home": "HC VÍTKOVICE RIDERA",
+   "away": "HC Slavia Praha",
+   "score": [
+    2,
+    3
+   ],
+   "venue": "Ostrava, Multifunkční hala"
+  },
+  {
+   "id": "211672",
+   "date": "2026-09-28",
+   "time": "16:30",
+   "round": "9",
+   "no": "3068",
+   "home": "HC Slavia Praha",
+   "away": "HC ŠKODA PLZEŇ",
+   "score": [
+    8,
+    3
+   ],
+   "venue": "Praha, Zimní stadion Eden"
+  },
+  {
+   "id": "211679",
+   "date": "2026-10-02",
+   "time": "15:00",
+   "round": "10",
+   "no": "3075",
+   "home": "HC Slavia Praha",
+   "away": "HC DYNAMO PARDUBICE",
+   "score": [
+    3,
+    6
+   ],
+   "venue": "Praha, Zimní stadion Eden"
+  },
+  {
+   "id": "211687",
+   "date": "2026-10-03",
+   "time": "14:15",
+   "round": "11",
+   "no": "3083",
+   "home": "HC Slavia Praha",
+   "away": "Mountfield HK, a.s.",
+   "score": [
+    2,
+    5
+   ],
+   "venue": "Praha, Zimní stadion Eden"
+  },
+  {
+   "id": "211704",
+   "date": "2026-10-10",
+   "time": "14:00",
+   "round": "13",
+   "no": "3100",
+   "home": "HC RT TORAX PORUBA 2011",
+   "away": "HC Slavia Praha",
+   "score": [
+    3,
+    4
+   ],
+   "dec": "ot",
+   "venue": "Ostrava, RT TORAX ARENA"
+  },
+  {
+   "id": "211695",
+   "date": "2026-10-11",
+   "time": "12:00",
+   "round": "12",
+   "no": "3091",
+   "home": "HC KOMETA BRNO",
+   "away": "HC Slavia Praha",
+   "score": [
+    5,
+    2
+   ],
+   "venue": "Brno, Winning Group Arena"
+  },
+  {
+   "id": "211709",
+   "date": "2026-10-16",
+   "time": "15:00",
+   "round": "14",
+   "no": "3105",
+   "home": "HC Slavia Praha",
+   "away": "BK Mladá Boleslav",
+   "score": [
+    3,
+    1
+   ],
+   "venue": "Praha, Zimní stadion Eden"
+  },
+  {
+   "id": "211717",
+   "date": "2026-10-17",
+   "time": "15:30",
+   "round": "15",
+   "no": "3113",
+   "home": "HC Slavia Praha",
+   "away": "Bílí Tygři Liberec",
+   "score": [
+    1,
+    2
+   ],
+   "venue": "Praha, Zimní stadion Eden"
+  },
+  {
+   "id": "211739",
+   "date": "2026-10-19",
+   "time": "15:30",
+   "round": "17",
+   "no": "3135",
+   "home": "BANES Motor České Budějovice",
+   "away": "HC Slavia Praha",
+   "score": [
+    3,
+    1
+   ],
+   "venue": "České Budějovice, Budvar aréna"
+  },
+  {
+   "id": "211742",
+   "date": "2026-10-30",
+   "time": "18:00",
+   "round": "18",
+   "no": "3138",
+   "home": "HC Slavia Praha",
+   "away": "Rytíři Kladno",
+   "score": [
+    5,
+    2
+   ],
+   "venue": "Praha, Zimní stadion Eden"
+  },
+  {
+   "id": "211749",
+   "date": "2026-10-31",
+   "time": "14:00",
+   "round": "19",
+   "no": "3145",
+   "home": "HC Slavia Praha",
+   "away": "HC Sparta Praha",
+   "score": [
+    2,
+    4
+   ],
+   "venue": "Praha, Zimní stadion Eden"
+  },
+  {
+   "id": "211761",
+   "date": "2026-11-13",
+   "time": "12:00",
+   "round": "20",
+   "no": "3157",
+   "home": "HC Litvínov",
+   "away": "HC Slavia Praha",
+   "score": [
+    3,
+    2
+   ],
+   "dec": "ot",
+   "venue": "Litvínov, Zimní stadion Ivana Hlinky"
+  },
+  {
+   "id": "211769",
+   "date": "2026-11-14",
+   "time": "15:30",
+   "round": "21",
+   "no": "3165",
+   "home": "BYD Energie Karlovy Vary",
+   "away": "HC Slavia Praha",
+   "score": [
+    4,
+    1
+   ],
+   "venue": "Karlovy Vary, Mattoni Arena, tréninková plocha"
+  },
+  {
+   "id": "211776",
+   "date": "2026-11-17",
+   "time": "14:45",
+   "round": "22",
+   "no": "3172",
+   "home": "HC ŠKODA PLZEŇ",
+   "away": "HC Slavia Praha",
+   "score": [
+    4,
+    2
+   ],
+   "venue": "Plzeň, LOGSPEED CZ Aréna (tréninková hala)"
+  },
+  {
+   "id": "211784",
+   "date": "2026-11-20",
+   "time": "18:00",
+   "round": "23",
+   "no": "3180",
+   "home": "HC Slavia Praha",
+   "away": "HC VÍTKOVICE RIDERA",
+   "score": [
+    4,
+    5
+   ],
+   "dec": "so",
+   "venue": "Praha, Zimní stadion Eden"
+  },
+  {
+   "id": "211791",
+   "date": "2026-11-21",
+   "time": "12:00",
+   "round": "24",
+   "no": "3187",
+   "home": "HC Slavia Praha",
+   "away": "HC Oceláři Třinec",
+   "score": [
+    1,
+    3
+   ],
+   "venue": "Praha, Zimní stadion Eden"
+  },
+  {
+   "id": "211731",
+   "date": "2026-11-23",
+   "time": "18:15",
+   "round": "16",
+   "no": "3127",
+   "home": "HC Dukla Jihlava",
+   "away": "HC Slavia Praha",
+   "score": [
+    5,
+    4
+   ],
+   "dec": "so",
+   "venue": "Jihlava, Horácká multifunkční aréna"
+  },
+  {
+   "id": "211799",
+   "date": "2026-11-27",
+   "time": "14:30",
+   "round": "25",
+   "no": "3195",
+   "home": "Mountfield HK, a.s.",
+   "away": "HC Slavia Praha",
+   "score": [
+    2,
+    5
+   ],
+   "venue": "Hradec Králové, ČPP ARÉNA"
+  },
+  {
+   "id": "211807",
+   "date": "2026-11-28",
+   "time": "16:15",
+   "round": "26",
+   "no": "3203",
+   "home": "HC DYNAMO PARDUBICE",
+   "away": "HC Slavia Praha",
+   "score": [
+    3,
+    2
+   ],
+   "dec": "ot",
+   "venue": "Pardubice, enteria arena"
+  },
+  {
+   "id": "211816",
+   "date": "2026-12-04",
+   "time": "18:00",
+   "round": "27",
+   "no": "3212",
+   "home": "HC Slavia Praha",
+   "away": "HC RT TORAX PORUBA 2011",
+   "state": "Připraveno",
+   "venue": "Praha, Zimní stadion Eden"
+  },
+  {
+   "id": "211823",
+   "date": "2026-12-05",
+   "time": "12:00",
+   "round": "28",
+   "no": "3219",
+   "home": "HC Slavia Praha",
+   "away": "HC KOMETA BRNO",
+   "state": "Připraveno",
+   "venue": "Praha, Zimní stadion Eden"
+  },
+  {
+   "id": "211829",
+   "date": "2026-12-12",
+   "time": "16:00",
+   "round": "29",
+   "no": "3225",
+   "home": "Bílí Tygři Liberec",
+   "away": "HC Slavia Praha",
+   "state": "Připraveno",
+   "venue": "Liberec, Home Credit Arena"
+  },
+  {
+   "id": "211837",
+   "date": "2026-12-13",
+   "time": "13:00",
+   "round": "30",
+   "no": "3233",
+   "home": "BK Mladá Boleslav",
+   "away": "HC Slavia Praha",
+   "state": "Připraveno",
+   "venue": "Mladá Boleslav, ŠKOENERGO Aréna"
+  }
+ ],
+ "updated": "2026-11-29T21:55:32Z"
+}
