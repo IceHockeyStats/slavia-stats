@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-29 05:13";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-29 05:16";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -380,6 +380,7 @@ details.bulk summary{color:var(--mut);font-size:13px;cursor:pointer;padding:6px 
 .ai .tx{flex:1;min-width:0}
 .ai .tx b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ai .tx small{color:var(--mut)}
+.clock.fin{font-size:26px;letter-spacing:.08em;color:#f5a524}.cb.main.fin{background:#2a2d35;color:#f5a524}
 .dot,.rdot,.pit i,.lgb{box-shadow:0 0 0 1px rgba(128,128,128,.45)}
 .rfix{background:#2a2110;border:1px solid var(--warn);border-radius:12px;padding:12px;margin:6px 0 10px;display:flex;flex-direction:column;gap:6px}.rfix small{color:var(--mut)}
 .vlhelp{margin:6px 0 4px 18px;padding:0;color:var(--mut);font-size:14px;line-height:1.5}.vempty .btn{margin-top:8px}
@@ -924,7 +925,7 @@ body{overflow-x:hidden}
         <div class="hint" style="font-size:13px;line-height:1.5">1. Na stránce aplikace v Claude otevři sdílení a pozvi trenéra (jako <b>Viewer</b> – jen prohlížení).<br>
         2. Trenér se přihlásí do svého účtu Claude a otevře odkaz.<br>
         3. Uvidí všechny zápasy uložené do archivu, sezónní statistiky, profily hráčů i časové osy. Nic nemůže změnit.<br>
-        Zápas se do cloudu nahraje ve chvíli, kdy ho uložíš do archivu (je potřeba připojení). Rozehraný zápas zůstává jen v telefonu.</div>
+        Rozehraný zápas se do archivu a cloudu ukládá automaticky – nejpozději po minutě, hned po gólu, na konci třetiny a když aplikaci zavřeš (je potřeba připojení, jinak se nahraje později).</div>
       </details>
     </div>
     <div class="card">
@@ -1055,7 +1056,25 @@ if(s.home.name==='Domácí'&&s.home.color==='#e5484d'){s.home.name='HC Slavia Pr
 if(s.away.name==='Hosté'&&s.away.color==='#3e8cff'){s.away.name='Soupeř';s.away.color='#6b7280';}TEAMS.forEach(t=>{['onIce','toi','shifts','lines','cur'].forEach(k=>{if(!s[k]||!s[k][t])s[k]=Object.assign(defState()[k],s[k]||{});});});return s;}}catch(e){}
   return defState();
 }
-function save(){syncShifts();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}bkSchedule();}
+function save(){syncShifts();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}bkSchedule();asSchedule();}
+/* ---------- automatické ukládání rozehraného zápasu do archivu a cloudu ---------- */
+var AS={t:null,last:0};
+function asSchedule(force){
+  if(typeof EMB!=='undefined'&&EMB)return;if(typeof CL==='undefined'||CL.canW===false||!S.events||!S.events.length)return;
+  if(document.body.classList.contains('plmode'))return;
+  clearTimeout(AS.t);const wait=force?300:Math.max(4000,60000-(Date.now()-AS.last));AS.t=setTimeout(autoSave,wait);}
+function autoSave(){
+  if(!S.events.length||CL.canW===false)return;const sig=stateSig();
+  if(S.archId&&sig===S.savedSig&&ARCH.some(a=>a.id===S.archId))return;
+  const ex=S.archId&&ARCH.find(a=>a.id===S.archId),st=snapshot();
+  const entry={id:ex?ex.id:'m'+Date.now(),date:S.date||(ex&&ex.date)||today(),note:S.note||(ex&&ex.note)||'',savedAt:Date.now(),state:st};
+  if(ex)ARCH[ARCH.indexOf(ex)]=entry;else ARCH.push(entry);
+  if(!saveArch()){if(!ex)ARCH.pop();return;}
+  S.archId=entry.id;S.date=entry.date;S.dirty=false;S.savedSig=sig;AS.last=Date.now();
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  try{clPush(entry);}catch(e){}
+  if(document.body.dataset.view==='arch')renderArch();
+}
 
 /* ---------- clock ---------- */
 const perLen=p=>(p<=3?S.periodLen:S.otLen)*60;
@@ -1133,6 +1152,7 @@ function gkWarn(){ // jen upozornění – časomíra běží dál (brankář m�
 async function toggleClock(){
   if(S.clock.running){stopClock();}
   else{
+    const ov=overInfo();if(ov){toast('🏁 '+OVER_L[ov]+'. Chceš zapisovat dál?',reopenMatch,'Pokračovat');return;}
     if(elNow()>=perLen(S.period)){toast('Třetina skončila – vyber další');return;}
     evalPending();S.mark=elNow();S.clock.start=Date.now();S.clock.running=true;rtLog();save();
     gkWarn();
@@ -1147,12 +1167,15 @@ function setPeriod(p){stopClock();evalPending();
   S.period=p;if(p===5&&!S.so)S.so={att:[]};save();flush();renderClock();renderPeriods();renderSO();}
 function renderClock(){
   const rem=perLen(S.period)-elNow();
-  const c=$('#clock');c.textContent=mmss(Math.ceil(rem));c.classList.toggle('run',S.clock.running);
-  const b=$('#clkBtn');b.textContent=S.clock.running?'❚❚ Pauza':'▶ Start';b.classList.toggle('stop',S.clock.running);
+  const ov=!S.clock.running&&S.events.length&&overInfo();
+  const c=$('#clock');c.textContent=ov?'KONEC':mmss(Math.ceil(rem));c.classList.toggle('run',S.clock.running);c.classList.toggle('fin',!!ov);
+  const b=$('#clkBtn');b.textContent=S.clock.running?'❚❚ Pauza':ov?'🏁 Ukončeno':'▶ Start';b.classList.toggle('stop',S.clock.running);b.classList.toggle('fin',!!ov);
 }
 let lastSave=0,lastP=0,lastBox='';
 setInterval(()=>{
-  if(S.clock.running&&elNow()>=perLen(S.period)){stopClock();toast('Konec '+(S.period<=3?S.period+'. třetiny':'prodloužení'));}
+  if(S.clock.running&&elNow()>=perLen(S.period)){stopClock();const ov=S.period===3&&overInfo();
+    if(ov){matchEnded(ov);}
+    else{toast('Konec '+(S.period<=3?S.period+'. třetiny':'prodloužení')+(S.period===3?' – nerozhodně, pokračuje prodloužení (P)':''));asSchedule(true);}}
   if(S.clock.running){
     flush();
     document.querySelectorAll('[data-toi]').forEach(el=>{const[t,n]=el.dataset.toi.split('|');el.textContent=mmss(S.toi[t][n]||0);});
@@ -1166,7 +1189,7 @@ setInterval(()=>{
   }
   renderClock();renderPenbar();
 },250);
-document.addEventListener('visibilitychange',()=>{flush();save();});
+document.addEventListener('visibilitychange',()=>{flush();save();if(document.hidden)asSchedule(true);});
 $('#clkBtn').onclick=toggleClock;
 // čas min:s – bere 4:12, 4.12, 4,12, 4 12 i jen číslice (412 = 4:12, 4 = 4:00)
 function parseMS(v,maxMin=99){v=String(v||'').trim();let m=v.match(/^(\d{1,3})(?:\s*[:.,\s]\s*(\d{1,2}))?$/),mi,se;
@@ -1195,7 +1218,10 @@ function editClock(){
   openSheet(`<h3>Upravit čas</h3><div class="sub">Zbývající čas ${S.period<=3?S.period+'. třetiny':'prodloužení'} (min:s)</div>
    <input id="clkIn" value="${mmss(rem)}" inputmode="decimal" style="font-size:28px;text-align:center" class="cond">
    <div class="chips" style="margin-top:10px">${[-60,-10,-1,1,10,60].map(d=>`<button class="chip" data-d="${d}">${d>0?'+':''}${d} s</button>`).join('')}</div>
-   <div class="sact"><button class="btn" id="cX">Zrušit</button><button class="btn pri" id="cOk">Uložit</button></div>`,'#888');
+   <div class="sact"><button class="btn" id="cX">Zrušit</button><button class="btn pri" id="cOk">Uložit</button></div>
+   ${S.events.length&&CL.canW!==false?(overInfo()?`<button class="btn" id="cRe" style="margin-top:10px">Znovu otevřít zápis</button>`:`<button class="btn dng" id="cEnd" style="margin-top:10px">🏁 Ukončit zápas</button>`):''}`,'#888');
+  $('#cEnd')&&($('#cEnd').onclick=e=>{const b=e.currentTarget;if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Opravdu ukončit? Klepni znovu';return;}endMatchManual();});
+  $('#cRe')&&($('#cRe').onclick=()=>{closeSheet();reopenMatch();});
   const parse=v=>parseMS(v);
   document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const i=$('#clkIn');let v=parse(i.value)??rem;v=Math.min(perLen(S.period),Math.max(0,v-(+b.dataset.d)*-1));i.value=mmss(v);});
   $('#cX').onclick=closeSheet;
@@ -1356,6 +1382,9 @@ function commit(){
   if(F.type==='fo'){e.opp=d.opp||'';if(d.spot!=null){e.spot=d.spot;e.zh=d.zh;e.ms=d.ms;}}
   if(F.type==='pen'){e.min=d.min;e.reason=d.reason;}
   S.events.push(e);S.dirty=true;save();F=null;closeSheet();renderAll();
+  if(e.type==='goal'&&!e.ps&&e.per===4&&!S.reopen){matchEnded('ot',true);
+    toast('🏁 Konec zápasu – rozhodl gól v prodloužení',()=>{S.events=S.events.filter(x=>x.id!==e.id);S.dirty=true;save();renderAll();});return;}
+  if(e.type==='goal')asSchedule(true);
   toast('Uloženo: '+evText(e).replace(/<[^>]+>/g,''),()=>{S.events=S.events.filter(x=>x.id!==e.id);S.dirty=true;save();renderAll();});
 }
 
@@ -2258,6 +2287,27 @@ $('#otLen').onchange=e=>{S.otLen=Math.max(1,+e.target.value||5);save();renderClo
 /* ================= SAMOSTATNÉ NÁJEZDY ================= */
 // nájezdy se nepočítají do statistik hráčů ani brankářů; vítěz dostane do skóre +1 gól
 function soGoals(st){const s=(st||S).so,g={home:0,away:0};((s&&s.att)||[]).forEach(a=>{if(a.g)g[a.team]++;});return g;}
+/* ---------- konec zápasu ---------- */
+const SO_N=5; // počet sérií nájezdů před náhlou smrtí
+function soDecided(st){st=st||S;const A=(st.so&&st.so.att)||[];if(!A.length)return null;
+  const c={home:0,away:0},g={home:0,away:0};A.forEach(a=>{c[a.team]++;if(a.g)g[a.team]++;});
+  if(c.home<=SO_N&&c.away<=SO_N&&Math.max(c.home,c.away)<=SO_N){ // základní série
+    for(const t of TEAMS){const o=other(t);if(g[t]>g[o]+(SO_N-c[o]))return t;}return null;}
+  if(c.home===c.away&&g.home!==g.away)return g.home>g.away?'home':'away';return null;}
+// důvod konce: 'manual' | 'ot' (gól v prodloužení) | 'so' (nájezdy) | 'reg' (po 3. třetině rozhodnuto) | null
+function overInfo(st){st=st||S;if(st.final)return 'manual';if(st.reopen||!st.events||!st.events.length)return null;
+  if(st.events.some(e=>e.type==='goal'&&e.per===4&&!e.ps))return 'ot';
+  if(soDecided(st))return 'so';
+  const L=(st.periodLen||20)*60;if((st.clock&&st.clock.el&&st.clock.el[3]||0)>=L-.5&&!(st.events.some(e=>e.per>=4))&&!(st.so&&(st.so.att||[]).length)){
+    const T=withState(st,()=>calc().T);if(T.home.G!==T.away.G)return 'reg';}
+  return null;}
+const OVER_L={manual:'Zápas ukončen',ot:'Konec – rozhodl gól v prodloužení',so:'Konec – rozhodly nájezdy',reg:'Konec zápasu'};
+function clearIce(){flush();TEAMS.forEach(t=>S.onIce[t]=[]);}
+function matchEnded(why,quiet){ // po skončení: zastavit čas, všechny z ledu, uložit
+  if(S.clock.running)stopClock();clearIce();save();renderAll();asSchedule(true);
+  if(!quiet)toast('🏁 '+OVER_L[why]+(CL.canW===false?'':' · uloženo'));}
+function endMatchManual(){S.final=true;delete S.reopen;closeSheet();matchEnded('manual');}
+function reopenMatch(){delete S.final;S.reopen=true;save();renderAll();toast('Zápis znovu otevřen');}
 function soWin(st){st=st||S;if(!st.so||!(st.so.att||[]).length)return null;const g=soGoals(st);return g.home>g.away?'home':g.away>g.home?'away':null;}
 function fsc(T,st){const w=soWin(st);return{home:T.home.G+(w==='home'?1:0),away:T.away.G+(w==='away'?1:0),so:!!w};}
 function renderSO(){
@@ -2284,6 +2334,7 @@ function renderSO(){
 function soAdd(t,p,g){
   const gt=other(t),gk=S.onIce[gt].find(n=>isGk(gt,n))||S.goalie[gt]||(S.lastGk&&S.lastGk[gt])||'';
   S.so.att.push({team:t,p:p||'',g:!!g,gk});save();renderAll();
+  const w=soDecided();if(w&&!S.reopen)matchEnded('so',true),toast('🏁 Nájezdy vyhrál '+S[w].name+' – konec zápasu');
 }
 function soPick(t){
   const ros=sortRoster(S[t].roster.filter(p=>p.pos!=='G'));let sel='';
@@ -2322,7 +2373,12 @@ function renderHome(){
   let card='';
   if(own){
     const ci=matchInfo(S),FS=fsc(ci.R.T),live=S.events.length>0;
-    if(live){const per=PER_LABEL[S.period]||S.period,rem=mmss(Math.ceil(perLen(S.period)-elNow()));
+    const ovr=live&&overInfo();
+    if(ovr){card=`<div class="hcard"><div class="hmatch"><div class="t"><div class="hlbl g">${esc(OVER_L[ovr])}</div>
+        <div class="n">${esc(S.home.name.replace(/^(HC|HK|SK|TJ) /,''))} – ${esc(S.away.name.replace(/^(HC|HK|SK|TJ) /,''))} <b>${FS.home}:${FS.away}${ovr==='so'?' sn':ovr==='ot'?' p':''}</b></div>
+        <small>${S.date?fmtDate(S.date)+' · ':''}${S.archId?'uloženo v archivu':'neuloženo'}</small></div></div>
+        <div class="hrow"><button class="hbtn s" data-h="stats">Statistiky</button><button class="hbtn" data-h="new">+ Nový zápas</button></div></div>`;}
+    else if(live){const per=PER_LABEL[S.period]||S.period,rem=mmss(Math.ceil(perLen(S.period)-elNow()));
       card=`<div class="hcard"><div class="hmatch"><div class="t"><div class="hlbl"><i></i>${S.archId?'Otevřený zápas':'Rozehraný zápas'}</div>
         <div class="n">${esc(S.home.name.replace(/^(HC|HK|SK|TJ) /,''))} – ${esc(S.away.name.replace(/^(HC|HK|SK|TJ) /,''))} <b>${FS.home}:${FS.away}</b></div>
         <small>${S.period<=3?S.period+'. třetina':S.period===4?'prodloužení':'nájezdy'}${S.period<=4?' · zbývá '+rem:''}${S.clock.running?' · hodiny běží':''}</small></div>
@@ -2345,7 +2401,7 @@ function renderHome(){
       <div class="hcard"><div class="hhd"><span class="hlbl g">Poslední výsledky</span><button data-h="arch">Archiv ›</button></div>${res||'<div class="hempty">Zatím žádné odehrané zápasy.</div>'}</div></div>`;
   const last=L[0]&&L[0].a.id;
   const act={cont:()=>hNav('game'),setup:()=>hNav('set'),stats:()=>hNav('stats'),players:()=>hNav('players'),roster:()=>hNav('roster'),arch:()=>hNav('arch'),
-    new:()=>{if(S.events.length&&(S.dirty||!S.archId))saveMatch(true);else{newGame();hNav('set');}},
+    new:()=>{if(S.events.length)autoSave();newGame();hNav('set');},
     video:()=>{if(own||S.archId||!last)openVideo();else hOpenThen(last,()=>openVideo());},
     rep:()=>{if(own)openReport(S.archId||(S.events.length?'cur':null));else if(last)openReport(last);},
     lrep:()=>{if(!last)return;if(pl)openPlayerReport(PWA.player,last);else openReport(last);},
