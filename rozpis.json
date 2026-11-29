@@ -413,7 +413,170 @@
    "home": "BK Mladá Boleslav",
    "away": "HC Slavia Praha",
    "venue": "Mladá Boleslav, ŠKOENERGO Aréna"
+  },
+  {
+   "id": "211847",
+   "date": "2026-12-17",
+   "time": "15:30",
+   "round": "31",
+   "no": "3243",
+   "home": "BYD Energie Karlovy Vary",
+   "away": "HC Slavia Praha",
+   "venue": "Karlovy Vary, Mattoni Arena, tréninková plocha"
+  },
+  {
+   "id": "211858",
+   "date": "2026-12-19",
+   "time": "12:00 - 19:00",
+   "round": "32",
+   "no": "3254",
+   "home": "HC Slavia Praha",
+   "away": "BK Mladá Boleslav",
+   "state": "Nový",
+   "venue": "Praha, Zimní stadion Eden"
+  },
+  {
+   "id": "211864",
+   "date": "2027-01-03",
+   "time": "12:00 - 19:00",
+   "round": "33",
+   "no": "3260",
+   "home": "HC KOMETA BRNO",
+   "away": "HC Slavia Praha",
+   "state": "Nový",
+   "venue": "Brno, Winning Group Arena"
+  },
+  {
+   "id": "211873",
+   "date": "2027-01-07",
+   "time": "15:30 - 19:00",
+   "round": "34",
+   "no": "3269",
+   "home": "HC Slavia Praha",
+   "away": "BANES Motor České Budějovice",
+   "state": "Nový",
+   "venue": "Praha, Zimní stadion Eden"
+  },
+  {
+   "id": "211881",
+   "date": "2027-01-09",
+   "time": "12:00 - 19:00",
+   "round": "35",
+   "no": "3277",
+   "home": "HC ŠKODA PLZEŇ",
+   "away": "HC Slavia Praha",
+   "state": "Nový",
+   "venue": "Plzeň, LOGSPEED CZ Aréna"
+  },
+  {
+   "id": "211888",
+   "date": "2027-01-14",
+   "time": "15:30 - 19:00",
+   "round": "36",
+   "no": "3284",
+   "home": "HC Slavia Praha",
+   "away": "HC VÍTKOVICE RIDERA",
+   "state": "Nový",
+   "venue": "Praha, Zimní stadion Eden"
+  },
+  {
+   "id": "211898",
+   "date": "2027-01-16",
+   "time": "12:00 - 19:00",
+   "round": "37",
+   "no": "3294",
+   "home": "Bílí Tygři Liberec",
+   "away": "HC Slavia Praha",
+   "state": "Nový",
+   "venue": "Liberec, Home Credit Arena"
+  },
+  {
+   "id": "211903",
+   "date": "2027-01-21",
+   "time": "15:30 - 19:00",
+   "round": "38",
+   "no": "3299",
+   "home": "HC Slavia Praha",
+   "away": "HC Dukla Jihlava",
+   "state": "Nový",
+   "venue": "Praha, Zimní stadion Eden"
+  },
+  {
+   "id": "211915",
+   "date": "2027-01-23",
+   "time": "12:00 - 19:00",
+   "round": "39",
+   "no": "3311",
+   "home": "HC Sparta Praha",
+   "away": "HC Slavia Praha",
+   "state": "Nový",
+   "venue": "Praha - Holešovice, Sportovní hala Fortuna"
+  },
+  {
+   "id": "211918",
+   "date": "2027-01-28",
+   "time": "15:30 - 19:00",
+   "round": "40",
+   "no": "3314",
+   "home": "HC Slavia Praha",
+   "away": "HC RT TORAX PORUBA 2011",
+   "state": "Nový",
+   "venue": "Praha, Zimní stadion Eden"
+  },
+  {
+   "id": "211932",
+   "date": "2027-01-30",
+   "time": "12:00 - 19:00",
+   "round": "41",
+   "no": "3328",
+   "home": "Mountfield HK, a.s.",
+   "away": "HC Slavia Praha",
+   "state": "Nový",
+   "venue": "Hradec Králové, ČPP ARÉNA"
+  },
+  {
+   "id": "211933",
+   "date": "2027-02-04",
+   "time": "15:30 - 19:00",
+   "round": "42",
+   "no": "3329",
+   "home": "Rytíři Kladno",
+   "away": "HC Slavia Praha",
+   "state": "Nový",
+   "venue": "Kladno, ČEZ STADION Kladno"
+  },
+  {
+   "id": "211948",
+   "date": "2027-02-06",
+   "time": "12:00 - 19:00",
+   "round": "43",
+   "no": "3344",
+   "home": "HC Slavia Praha",
+   "away": "HC Litvínov",
+   "state": "Nový",
+   "venue": "Praha, Zimní stadion Eden"
+  },
+  {
+   "id": "211950",
+   "date": "2027-02-18",
+   "time": "17:30",
+   "round": "44",
+   "no": "3346",
+   "home": "HC Oceláři Třinec",
+   "away": "HC Slavia Praha",
+   "venue": "Třinec, CCM Arena"
+  },
+  {
+   "id": "211963",
+   "date": "2027-02-20",
+   "time": "12:00 - 19:00",
+   "round": "45",
+   "no": "3359",
+   "home": "HC Slavia Praha",
+   "away": "HC DYNAMO PARDUBICE",
+   "state": "Nový",
+   "venue": "Praha, Zimní stadion Eden"
   }
  ],
- "updated": "2026-11-29T21:58:59Z"
+ "updated": "2026-11-29T22:03:03Z"
 }
