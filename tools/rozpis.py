@@ -30,19 +30,11 @@ def main():
     allr = rows(first)
     tot = re.search(r'Zobrazeno utkání:\s*\d+\s*/\s*(\d+)', first)
     total = int(tot.group(1)) if tot else len(allr)
-    start = len(allr)
-    while start < total and start < 400:
-        u = BASE + '/seznam-zapasu?' + Q + '&start=%d&count=30&actionType=default&do=more' % start
-        doc = get(u, ajax=True)
-        os.makedirs('tools/debug', exist_ok=True); open('tools/debug/more%d.txt' % start, 'w').write(doc[:200000])
-        try:
-            j = json.loads(doc); doc = ''.join(v for v in (j.get('snippets') or {}).values())
-        except Exception: pass
-        nr = [r for r in rows(doc) if r['id'] not in {x['id'] for x in allr}]
-        if not nr:
-            doc = get(u); nr = [r for r in rows(doc) if r['id'] not in {x['id'] for x in allr}]
-        if not nr: break
-        allr += nr; start += len(nr)
+    # „Načíst další“ funguje jen v prohlížeči, proto doplníme konec sezóny řazením od nejnovějších
+    if len(allr) < total:
+        seen = {x['id'] for x in allr}
+        allr += [r for r in rows(get(BASE + '/seznam-zapasu?' + Q.replace('direction%5D=ASC', 'direction%5D=DESC'))) if r['id'] not in seen]
+    if len(allr) < total: print('pozor: načteno jen', len(allr), 'z', total, file=sys.stderr)
     old = {}
     try:
         for m in json.load(open('rozpis.json')).get('matches', []): old[m['id']] = m

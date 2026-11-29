@@ -1,1 +1,0 @@
-{"redirect":"https://zapasy.ceskyhokej.cz/seznam-zapasu?filter%5Bseason%5D=2026&filter%5Bleague%5D=81&filter%5Bteam%5D=1497&filter%5BteamType%5D=all&filter%5BtimeShortcut%5D=&filter%5Bdirection%5D=ASC","state":[]}
