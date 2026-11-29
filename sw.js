@@ -1,5 +1,5 @@
 /* Service worker – offline provoz. Aplikace: nejdřív síť (aby se načetla nová verze), bez sítě z mezipaměti. */
-const CACHE = 'slavia-stats-v2';
+const CACHE = 'slavia-stats-v3';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const FBF = ['firebase-app-compat.js', 'firebase-auth-compat.js', 'firebase-firestore-compat.js'].map(f => FB + f);
@@ -16,6 +16,7 @@ self.addEventListener('fetch', e => {
   const r = e.request;
   if (r.method !== 'GET') return;
   const u = new URL(r.url);
+  if (u.pathname.endsWith('/rozpis.json')) return; // rozpis si aplikace drží sama
   if (u.origin === location.origin) {
     // aplikace: síť → uložit do mezipaměti; offline → mezipaměť
     const nav = r.mode === 'navigate' || /\/(index\.html)?$/.test(u.pathname);
