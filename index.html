@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-29 01:13";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-29 01:19";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -2887,15 +2887,22 @@ const VPOST=4; // sekund po akci v režimu sestřihu
 function vState(){if(!S.vid)S.vid={pts:[],pre:5};if(!S.vid.pts)S.vid.pts=[];if(S.vid.pre==null)S.vid.pre=5;return S.vid;}
 // skutečný čas (ms) k hernímu času – podle záznamu spuštění/zastavení časomíry
 function rtHas(per){return (S.rt||[]).some(x=>x.per===per&&x.r);}
+// úseky běžící časomíry; „pozdní“ = zapsané až po skončení třetiny (dodatečné doklikávání)
+function rtSegs(per){
+  const L=(S.rt||[]).filter(x=>x.per===per).sort((a,b)=>a.w-b.w);if(!L.length)return{L,segs:[],liveW:Infinity};
+  const mx=Math.max(...L.map(x=>+x.g||0)),liveW=(L.find(x=>(+x.g||0)>=mx-.5)||L[L.length-1]).w;
+  const segs=[];L.forEach((a,i)=>{if(!a.r)return;const b=L[i+1];segs.push({g0:a.g,g1:b?a.g+(b.w-a.w)/1000:Infinity,w0:a.w,late:a.w>liveW});});
+  return{L,segs,liveW};}
 function rtWall(per,g){
-  const L=(S.rt||[]).filter(x=>x.per===per).sort((a,b)=>a.w-b.w);
-  for(let i=0;i<L.length;i++){const a=L[i];if(!a.r)continue;const b=L[i+1],end=b?a.g+(b.w-a.w)/1000:Infinity;
-    if(g>=a.g-.05&&g<=end+.05)return a.w+(g-a.g)*1000;}
-  // mimo zaznamenané úseky – nejbližší bod
-  let best=null;L.forEach(a=>{if(best==null||Math.abs(a.g-g)<Math.abs(best.g-g))best=a;});
+  const{L,segs,liveW}=rtSegs(per),P=(S.vid&&S.vid.pts)||[],inS=(s,x)=>x>=s.g0-.05&&x<=s.g1+.05;
+  let s=segs.find(s=>!s.late&&inS(s,g));
+  // pozdní úsek použij jen tehdy, když v něm je vlastní synchronizační bod (jinak by video ujelo o hodiny)
+  if(!s)s=segs.find(s=>s.late&&inS(s,g)&&P.some(p=>p.per===per&&inS(s,p.g)));
+  if(s)return s.w0+(g-s.g0)*1000;
+  // mimo živé úseky – dopočet od nejbližšího bodu ze zápasu
+  let best=null;L.filter(a=>a.w<=liveW).forEach(a=>{if(best==null||Math.abs(a.g-g)<Math.abs(best.g-g))best=a;});
   return best?best.w+(g-best.g)*1000:null;
 }
-// čas ve videu (s) k události v herním čase; null = nejde určit (chybí synchronizace)
 function vidT(per,g){
   const P=vState().pts;if(!P.length)return null;
   if(rtHas(per)){
