@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-29 01:42";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-29 01:47";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -1656,7 +1656,9 @@ function renderLog(str){
   document.querySelectorAll('#log [data-ed]').forEach(r=>r.onclick=()=>editEvent(+r.dataset.ed));
 }
 let ED=null;
-function editEvent(id){if(document.body.classList.contains('ro')){toast('Jen prohlížení – záznamy upravuje správce');return;}const e=S.events.find(x=>x.id===id);if(!e)return;ED=clone(e);if(ED.type==='goal'&&!ED.ice&&(ED.plus||ED.minus)){ED.ice={[ED.team]:[...(ED.plus||[])],[other(ED.team)]:[...(ED.minus||[])]};delete ED.plus;delete ED.minus;}renderEdit();}
+let ED_RET=null; // návrat z editoru jinam než do Záznamů (kontrola videa)
+function edExit(k){const f=ED_RET;ED_RET=null;if(f)f(k);else openLog();}
+function editEvent(id){ED_RET=null;if(document.body.classList.contains('ro')){toast('Jen prohlížení – záznamy upravuje správce');return;}const e=S.events.find(x=>x.id===id);if(!e)return;ED=clone(e);if(ED.type==='goal'&&!ED.ice&&(ED.plus||ED.minus)){ED.ice={[ED.team]:[...(ED.plus||[])],[other(ED.team)]:[...(ED.minus||[])]};delete ED.plus;delete ED.minus;}renderEdit();}
 function renderEdit(){
   const d=ED,t=d.team,o=other(t),one=S.mode==='one',tr=tm=>!one||tm===S.my;
   const pv=(tm,n)=>n?esc(pLbl(tm,n,1)):'<span style="color:var(--mut)">— nevybráno —</span>';
@@ -1697,16 +1699,16 @@ function renderEdit(){
   document.querySelectorAll('[data-eice]').forEach(b=>b.onclick=()=>{keepT();pickEdIce(b.dataset.eice);});
   $('[data-eloc]')&&($('[data-eloc]').onclick=()=>{keepT();pickEdLoc();});
   $('[data-efo]')&&($('[data-efo]').onclick=()=>{keepT();pickEdFo();});
-  $('#eBack').onclick=()=>{ED=null;openLog();};
+  $('#eBack').onclick=()=>{ED=null;edExit('back');};
   $('#eDel2').onclick=ev=>{const b=ev.currentTarget;if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Opravdu?';return;}
-    S.events=S.events.filter(x=>x.id!==d.id);S.dirty=true;save();ED=null;renderAll();openLog();toast('Záznam smazán');};
+    S.events=S.events.filter(x=>x.id!==d.id);S.dirty=true;save();ED=null;renderAll();edExit('del');toast('Záznam smazán');};
   $('#eSave').onclick=()=>{if(!keepT(true))return;
     if(d.type==='goal'&&!d.a1)d.a2='';
     const i=S.events.findIndex(x=>x.id===d.id);if(i<0)return;
     const old=S.events[i];
     if(S.logV&&d.tt!=null&&(old.per!==d.per||old.time!==d.time)){d.tt=d.time+.5;
       if(!d._ie&&d.ice)TEAMS.forEach(t=>{if((S.shiftLog[t]||[]).length&&!(d.iceM&&d.iceM[t]))d.ice[t]=iceAt(t,d.per,d.tt);});}
-    delete d._ie;if(d.vchk==='bad')d.vchk='fixed';S.events[i]=d;S.dirty=true;save();ED=null;renderAll();openLog();toast('Záznam upraven');};
+    delete d._ie;if(d.vchk==='bad')d.vchk='fixed';S.events[i]=d;S.dirty=true;save();ED=null;renderAll();edExit('save');toast('Záznam upraven');};
 }
 // změna typu střely (na branku / mimo / zblokovaná / gól) – střelec, místo i hráči na ledě zůstanou
 function convType(d,nt){
@@ -3102,11 +3104,22 @@ function revShow(){
     <div class="rve"><em class="vtm">${esc(S[tm].name)}</em><b>${PER_LABEL[e.per]} ${mmss(e.time)}</b> · ${evText(e)}${e.vchk==='bad'?' <span class="vbad">✗ označeno</span>':e.vchk==='ok'?' <span class="vokb">✓ už zkontrolováno</span>':e.vchk==='moved'?' <span class="vokb">✓⏱ čas už opraven</span>':e.vchk==='fixed'?' <span class="vokb">✓✎ už opraveno</span>':''}</div>
     <div class="rvbtn"><button class="ok" id="rvOk">✓ Sedí</button><button class="bad" id="rvBad">✗ Nesedí</button></div>
     <div class="rvbtn sm"><button id="rvNow" title="Zastav video v okamžiku akce a klepni">⏱ Akce je teď</button><button id="rvAg">↻ Znovu</button><button id="rvPrev">‹ Zpět</button><button id="rvEnd">Konec</button></div>
+    ${document.body.classList.contains('ro')?'':`<div class="rvbtn sm"><button id="rvEd">✎ Upravit záznam</button><button id="rvDel" class="bad">🗑 Smazat – nestalo se</button></div>`}
     <div class="rvhint">Na počítači: Enter = sedí · X = nesedí · T = akce je teď · R = znovu · mezerník = pauza</div></div>`;
   $('#rvOk').onclick=()=>revMark('ok');$('#rvBad').onclick=()=>revMark('bad');$('#rvNow').onclick=revNow;
-  $('#rvAg').onclick=revPlay;$('#rvPrev').onclick=()=>{if(REV.i>0){REV.i--;revShow();}};$('#rvEnd').onclick=revEnd;
+  $('#rvAg').onclick=revPlay;$('#rvEd')&&($('#rvEd').onclick=revEdit);$('#rvDel')&&($('#rvDel').onclick=revDel);$('#rvPrev').onclick=()=>{if(REV.i>0){REV.i--;revShow();}};$('#rvEnd').onclick=revEnd;
   revPlay();
 }
+function revAfter(){REV.L=REV.L.filter(y=>S.events.includes(y.e));revSave();try{vRenderList();}catch(e){}revShow();}
+function revEdit(){const x=REV.L[REV.i],v=vEl();if(!x)return;v&&v.pause();const id=x.e.id;
+  editEvent(id);if(!ED)return;
+  ED_RET=k=>{closeSheet();
+    if(k==='save'){const e=S.events.find(y=>y.id===id);if(e){x.e=e;e.vchk='fixed';REV.c.ok++;REV.i++;}}
+    else if(k==='del'){REV.c.bad++;}
+    revAfter();};}
+function revDel(ev){const b=ev.currentTarget,x=REV.L[REV.i];if(!x)return;
+  if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Opravdu smazat?';setTimeout(()=>{if(b.isConnected){b.classList.remove('arm');b.textContent='🗑 Smazat – nestalo se';}},3000);return;}
+  const v=vEl();v&&v.pause();S.events=S.events.filter(y=>y!==x.e);S.dirty=true;save();renderAll();toast('Záznam smazán');revAfter();}
 function revPlay(){
   const v=vEl(),x=REV.L[REV.i];if(!v||!x)return;
   {const nv=vidT(x.e.per,evT(x.e));if(nv!=null)x.v=nv;} // vždy podle aktuální synchronizace
