@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-29 02:45";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-29 02:48";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -2313,6 +2313,15 @@ $('#newGame').onclick=e=>{
 /* ---------- archiv ---------- */
 const AKEY='hokej-archiv-v1';
 let ARCH=EMB?EMB.archive:(()=>{try{return JSON.parse(localStorage.getItem(AKEY)||'[]')}catch(e){return[]}})();
+/* jednorázová oprava (Pardubice 28. 11.): vrátit zápasové časy, které změnilo „Akce je teď“ v kontrole videa */
+!function(){if(EMB)return;const MID='m1795880707219',FIX={"904":{"n":[631,631.97],"o":{"time":602,"tt":602.76,"ice":{"home":[],"away":["15","74","11","8","17"]}}},"1044":{"n":[505,null],"o":{"time":563}},"1095":{"n":[883,null],"o":{"time":895}},"1174":{"n":[543,null],"o":{"time":333}},"1187":{"n":[380,null],"o":{"time":375}},"1188":{"n":[386,386.84],"o":{"time":383,"tt":383.75}},"1189":{"n":[692,null],"o":{"time":385}},"1190":{"n":[696,696.02],"o":{"time":390,"tt":390.1,"ice":{"home":[],"away":["15","74","11","20","16"]}}},"1201":{"n":[785,null],"o":{"time":443}},"1207":{"n":[814,null],"o":{"time":451}},"1208":{"n":[833,null],"o":{"time":469}},"1210":{"n":[869,869.01],"o":{"time":504,"tt":504.4,"ice":{"home":[],"away":["22","10","14","16","8"]}}},"1216":{"n":[926,926.72],"o":{"time":561,"tt":561.1500000000001,"ice":{"home":[],"away":["17","25","24","19","20"]}}}};
+  const fix=st=>{if(!st||st.fixVo1)return false;let n=0;(st.events||[]).forEach(e=>{const f=FIX[e.id];if(!f||e.time!==f.n[0]||(e.tt??null)!==(f.n[1]??null))return;
+      e.time=f.o.time;if(f.o.tt!=null)e.tt=f.o.tt;if(f.o.ice)e.ice=JSON.parse(JSON.stringify(f.o.ice));if(e.vchk==='moved')delete e.vchk;n++;});
+    st.fixVo1=1;return n>0;};
+  const a=ARCH.find(x=>x.id===MID);let ch=false;
+  if(a&&fix(a.state)){a.savedAt=Date.now();ch=true;}
+  if(S.archId===MID&&fix(S)){ch=true;}
+  if(ch){try{saveArch();save();}catch(e){}window.__fixVo1=1;}}();
 /* oprava: nájezdy a video zůstaly z předchozího zápasu po „Nový zápas“ */
 !function(){if(EMB)return;let ch=false;const J=x=>JSON.stringify(x);
   ARCH.forEach(a=>{if(a.id===S.archId||!a.state)return;
