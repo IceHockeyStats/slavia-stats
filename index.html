@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-29 01:19";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-29 01:27";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -2894,12 +2894,17 @@ function rtSegs(per){
   const segs=[];L.forEach((a,i)=>{if(!a.r)return;const b=L[i+1];segs.push({g0:a.g,g1:b?a.g+(b.w-a.w)/1000:Infinity,w0:a.w,late:a.w>liveW});});
   return{L,segs,liveW};}
 function rtWall(per,g){
-  const{L,segs,liveW}=rtSegs(per),P=(S.vid&&S.vid.pts)||[],inS=(s,x)=>x>=s.g0-.05&&x<=s.g1+.05;
-  let s=segs.find(s=>!s.late&&inS(s,g));
+  const{L,segs,liveW}=rtSegs(per),P=(S.vid&&S.vid.pts)||[],inS=(s,x)=>x>=s.g0-.01&&x<=s.g1+.05;
+  const live=segs.filter(s=>!s.late);
+  let s=live.find(s=>inS(s,g));
   // pozdní úsek použij jen tehdy, když v něm je vlastní synchronizační bod (jinak by video ujelo o hodiny)
   if(!s)s=segs.find(s=>s.late&&inS(s,g)&&P.some(p=>p.per===per&&inS(s,p.g)));
   if(s)return s.w0+(g-s.g0)*1000;
-  // mimo živé úseky – dopočet od nejbližšího bodu ze zápasu
+  // hodiny stály (záznam při zastavené časomíře, případně po doladění času o pár sekund):
+  // patří k okamžiku, kdy se časomíra zastavila – ne k dalšímu buly
+  const prev=live.filter(s=>s.g0<=g).pop();
+  if(prev&&isFinite(prev.g1)){const end=prev.w0+(prev.g1-prev.g0)*1000,d=g-prev.g1;return d<=15?end:end+d*1000;}
+  if(live.length){const f=live[0];return f.w0-(f.g0-g)*1000;}
   let best=null;L.filter(a=>a.w<=liveW).forEach(a=>{if(best==null||Math.abs(a.g-g)<Math.abs(best.g-g))best=a;});
   return best?best.w+(g-best.g)*1000:null;
 }
