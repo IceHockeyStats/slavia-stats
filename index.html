@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-28 19:16";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-29 01:13";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -3288,7 +3288,7 @@ function vRenderSync(){
   const P=vState().pts,anyRt=(S.rt||[]).length>0,box=$('#vSync');if(!box)return;
   const per=[1,2,3].concat(S.events.some(e=>e.per===4)?[4]:[]);
   $('#vSyncS').innerHTML=`<b>⟲ Synchronizace videa</b> <small>${P.length?'✓ '+P.length+' '+(P.length===1?'bod':P.length<5?'body':'bodů'):'– zatím nenastavená'}</small>`;
-  box.innerHTML=`<div class="vsh"><small>${anyRt?'Zápas má záznam skutečného času – stačí jeden bod (začátek 1. třetiny).':'Zápas nemá záznam skutečného času – nastav začátek každé třetiny a případně přidej body ⟲ u akcí.'}</small></div>
+  box.innerHTML=`<div class="vsh"><small>${anyRt?'Nastav začátek každé třetiny – video z přenosu se oproti skutečnému času během zápasu rozchází. Pro větší přesnost přidej body ⟲ u gólů.':'Zápas nemá záznam skutečného času – nastav začátek každé třetiny a případně přidej body ⟲ u akcí.'}</small></div>
     <div class="vhow">Přetoč video na okamžik vhazování a klepni:</div>
     <div class="vsb">${per.map(p=>`<button data-vp="${p}">Začátek ${p<4?p+'. tř.':'prodl.'}</button>`).join('')}</div>
     ${P.length?`<div class="vpts">${P.slice().sort((a,b)=>a.per-b.per||a.g-b.g).map(a=>`<span>${PER_LABEL[a.per]} ${mmss(a.g)} → ${mmss(a.v)}<button data-vdel="${a.per}|${a.g}">✕</button></span>`).join('')}</div>`:''}
