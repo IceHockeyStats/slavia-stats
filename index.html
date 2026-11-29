@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-29 23:01";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-29 23:04";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -2808,7 +2808,7 @@ function rzRow(m){const us=rzUs(m),sc=rzSc(m),l=rzLinked(m),own=rzOwn(),d=new Da
   let res='',warn='';
   if(sc){const w=sc[0]>sc[1],cls=w?(m.dec?'O':'W'):(m.dec?'O':'L');res=`<span class="rzs ${cls}">${sc[0]}:${sc[1]}${m.dec==='so'?' sn':m.dec==='ot'?' p':''}</span>`;
     if(l&&!isPrep(l)){const i=matchInfo(l.state);if(i.gf!==sc[0]||i.ga!==sc[1])warn=`<small class="rzw">⚠ v aplikaci ${i.gf}:${i.ga}</small>`;}}
-  else if(m.state&&m.state!=='Připraveno')res=`<span class="rzs X">${esc(m.state)}</span>`;
+  else if(m.state&&!/^(Připraveno|Nový)$/.test(m.state))res=`<span class="rzs X">${esc(m.state)}</span>`;
   const btn=l?`<button data-rz="${m.id}">${isPrep(l)?(own?'Připraveno':'Otevřít'):'Otevřít'}</button>`:(own&&!sc?`<button class="p" data-rz="${m.id}">Připravit</button>`:'');
   const cur=S.sched===m.id||(l&&S.archId===l.id);
   return `<div class="rz ${cur?'cur':''} ${sc?'done':''}"><span class="rzd">${dn}<small>${esc(m.time||'')}</small></span>${tlg((c=>c?(c.k==='slavia'?'SLAVIA':LOGO[c.k]):LLOC[rzOpp(m)])(clubOf(rzOpp(m))),'m')}
