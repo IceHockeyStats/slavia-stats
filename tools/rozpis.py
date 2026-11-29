@@ -33,7 +33,10 @@ def main():
     # „Načíst další“ funguje jen v prohlížeči, proto doplníme konec sezóny řazením od nejnovějších
     if len(allr) < total:
         seen = {x['id'] for x in allr}
-        allr += [r for r in rows(get(BASE + '/seznam-zapasu?' + Q.replace('direction%5D=ASC', 'direction%5D=DESC'))) if r['id'] not in seen]
+        for srt in ('startDate', 'matchNumber'):
+            if len(allr) >= total: break
+            allr += [r for r in rows(get(BASE + '/seznam-zapasu?' + Q.replace('direction%5D=ASC', 'direction%5D=DESC') + '&filter%5Bsort%5D=' + srt)) if r['id'] not in seen]
+            seen = {x['id'] for x in allr}
     if len(allr) < total: print('pozor: načteno jen', len(allr), 'z', total, file=sys.stderr)
     old = {}
     try:
