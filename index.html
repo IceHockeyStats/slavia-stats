@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-29 01:47";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-29 02:27";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -1298,7 +1298,7 @@ function commit(){
   if(d.ps&&['goal','shot','miss'].includes(F.type))e.ps=true;
   if(F.type==='goal'){e.a1=d.ps?'':d.a1||'';e.a2=d.ps?'':d.a1?(d.a2||''):'';e.plus=S.mode==='both'||F.team===S.my?(d.plus||[]):[];e.minus=S.mode==='both'||F.team!==S.my?(d.minus||[]):[];}
   if(F.type==='goal'||F.type==='shot')e.gk=S.goalie[other(F.team)]||'';
-  if(['goal','shot','miss','block'].includes(F.type)&&F.ice){e.ice=F.ice;if(S.logV)e.tt=F.tt;}
+  if(['goal','shot','miss','block'].includes(F.type)&&F.ice){e.ice=F.ice;}if(S.logV&&F.tt!=null)e.tt=F.tt;
   if(F.type==='goal'&&e.ice){const has=k=>F.steps.some(x=>x.k===k),same=(a,b)=>a.length===b.length&&a.every(n=>b.includes(n)),M={};
     if(has('plus')){if(!same(d.plus||[],e.ice[F.team]||[]))M[F.team]=1;e.ice[F.team]=[...(d.plus||[])];}
     if(has('minus')){const o=other(F.team);if(!same(d.minus||[],e.ice[o]||[]))M[o]=1;e.ice[o]=[...(d.minus||[])];}
@@ -2894,28 +2894,35 @@ function rtHas(per){return (S.rt||[]).some(x=>x.per===per&&x.r);}
 function rtSegs(per){
   const L=(S.rt||[]).filter(x=>x.per===per).sort((a,b)=>a.w-b.w);if(!L.length)return{L,segs:[],liveW:Infinity};
   const mx=Math.max(...L.map(x=>+x.g||0)),liveW=(L.find(x=>(+x.g||0)>=mx-.5)||L[L.length-1]).w;
-  const segs=[];L.forEach((a,i)=>{if(!a.r)return;const b=L[i+1];segs.push({g0:a.g,g1:b?a.g+(b.w-a.w)/1000:Infinity,w0:a.w,late:a.w>liveW});});
+  const segs=[];L.forEach((a,i)=>{if(!a.r)return;const b=L[i+1];segs.push({g0:a.g,g1:b?a.g+(b.w-a.w)/1000:Infinity,w0:a.w,w1:b?b.w:Infinity,late:a.w>liveW});});
   return{L,segs,liveW};}
-function rtWall(per,g){
+// k: 'fo' = buly / nástup na led – při přerušení patří k dalšímu rozehrání; ostatní akce k okamžiku zastavení
+function rtWall(per,g,k){
   const{L,segs,liveW}=rtSegs(per),P=(S.vid&&S.vid.pts)||[],inS=(s,x)=>x>=s.g0-.01&&x<=s.g1+.05;
-  const live=segs.filter(s=>!s.late);
-  let s=live.find(s=>inS(s,g));
-  // pozdní úsek použij jen tehdy, když v něm je vlastní synchronizační bod (jinak by video ujelo o hodiny)
-  if(!s)s=segs.find(s=>s.late&&inS(s,g)&&P.some(p=>p.per===per&&inS(s,p.g)));
-  if(s)return s.w0+(g-s.g0)*1000;
-  // hodiny stály (záznam při zastavené časomíře, případně po doladění času o pár sekund):
-  // patří k okamžiku, kdy se časomíra zastavila – ne k dalšímu buly
-  const prev=live.filter(s=>s.g0<=g).pop();
+  for(const late of [false,true]){
+    // pozdní úsek (doklikávání po zápase) jen s vlastním synchronizačním bodem – při doklikávání se video přetáčí
+    const sg=segs.filter(s=>s.late===late&&(!late||P.some(p=>p.per===per&&inS(s,p.g))));
+    // přerušení mezi dvěma úseky (včetně doladění hodin během přerušení)
+    for(let i=0;i<sg.length-1;i++){const A=sg[i],B=sg[i+1];if(!isFinite(A.g1))continue;
+      const gs=[A.g1,B.g0,...L.filter(x=>x.w>A.w0&&x.w<B.w0).map(x=>+x.g)],lo=Math.min(...gs),hi=Math.max(...gs),tol=k==='fo'?1:.06;
+      if(g>=lo-tol&&g<=hi+tol&&Math.abs(hi-lo)<60){
+        if(k==='fo'){if(g>B.g0+.06)continue;return B.w0;} // buly zapsané za běhu patří do svého úseku
+        if(g<=A.g1-.06)break;return A.w1;}}
+    const hit=sg.filter(s=>inS(s,g)),s=k==='fo'?hit.pop():hit[0];if(s)return s.w0+(g-s.g0)*1000; // buly → spíš následující úsek
+  }
+  // mimo zaznamenané úseky: hodiny stály nebo chybí záznam – od posledního úseku ze zápasu
+  const live=segs.filter(s=>!s.late),prev=live.filter(s=>s.g0<=g).pop();
   if(prev&&isFinite(prev.g1)){const end=prev.w0+(prev.g1-prev.g0)*1000,d=g-prev.g1;return d<=15?end:end+d*1000;}
   if(live.length){const f=live[0];return f.w0-(f.g0-g)*1000;}
   let best=null;L.filter(a=>a.w<=liveW).forEach(a=>{if(best==null||Math.abs(a.g-g)<Math.abs(best.g-g))best=a;});
   return best?best.w+(g-best.g)*1000:null;
 }
-function vidT(per,g){
+const vK=e=>e&&e.type==='fo'?'fo':'';
+function vidT(per,g,k){
   const P=vState().pts;if(!P.length)return null;
   if(rtHas(per)){
-    const X=rtWall(per,g)/1000;
-    const c=P.filter(a=>rtHas(a.per)).map(a=>({a,X:rtWall(a.per,a.g)/1000})).filter(c=>c.X!=null&&isFinite(c.X));
+    const X=rtWall(per,g,k)/1000;
+    const c=P.filter(a=>rtHas(a.per)).map(a=>({a,X:rtWall(a.per,a.g,a.k)/1000})).filter(c=>c.X!=null&&isFinite(c.X));
     if(c.length){c.sort((p,q)=>Math.abs(p.X-X)-Math.abs(q.X-X));return c[0].a.v+(X-c[0].X);}
   }
   const ps=P.filter(a=>a.per===per).sort((a,b)=>a.g-b.g);if(!ps.length)return null;
@@ -2942,13 +2949,13 @@ function vList(){
     if(f.pl){const n=f.pl,inv=(e.team===my?[e.p,e.a1,e.a2]:[e.opp,e.sh]);
       if(!inv.includes(n)&&!(f.plOn&&((e.ice&&e.ice[my])||[]).includes(n)))return false;}
     return true;
-  }).sort((a,b)=>a.per-b.per||evT(a)-evT(b)||a.id-b.id).map(e=>({e,per:e.per,g:evT(e),time:e.time,v:vidT(e.per,evT(e)),sit:sitOf(e),cat:vCat(e),html:vText(e)}));
+  }).sort((a,b)=>a.per-b.per||evT(a)-evT(b)||a.id-b.id).map(e=>({e,per:e.per,g:evT(e),time:e.time,v:vidT(e.per,evT(e),vK(e)),sit:sitOf(e),cat:vCat(e),html:vText(e)}));
 }
 // střídání: s vybraným hráčem jeho střídání, jinak výměny formací (hráči, kteří šli na led zároveň)
 function vShifts(){
   const f=VID.f,my=S.my,L=(S.shiftLog&&S.shiftLog[my]||[]).filter(x=>x.e!=null&&!isGk(my,x.n)&&(!f.per||x.per==f.per)).sort((a,b)=>a.per-b.per||a.s-b.s);
   const nm=n=>{const p=pInfo(my,n);return '#'+esc(n)+(p&&p.name?' '+esc(surname(p.name)):'');};
-  const it=(per,s0,e0,html)=>({per,g:s0,time:Math.floor(s0),v:vidT(per,s0),vEnd:vidT(per,e0),sit:'EV',cat:'w',shift:1,html});
+  const it=(per,s0,e0,html)=>({per,g:s0,time:Math.floor(s0),v:vidT(per,s0,'fo'),vEnd:vidT(per,e0),sit:'EV',cat:'w',shift:1,html});
   if(f.pl)return L.filter(x=>x.n===f.pl).map(x=>it(x.per,x.s,x.e,`Střídání ${nm(x.n)} <small>${Math.round(x.e-x.s)} s · ${mmss(x.s)}–${mmss(x.e)}</small>`));
   const G=[];L.forEach(x=>{const g=G.find(g=>g.per===x.per&&Math.abs(g.s-x.s)<=2);if(g){g.L.push(x);g.e=Math.max(g.e,x.e);}else G.push({per:x.per,s:x.s,e:x.e,L:[x]});});
   return G.map(g=>{const pos=n=>(pInfo(my,n)||{}).pos,F=g.L.filter(x=>pos(x.n)!=='D').map(x=>x.n),D=g.L.filter(x=>pos(x.n)==='D').map(x=>x.n);
@@ -3122,7 +3129,7 @@ function revDel(ev){const b=ev.currentTarget,x=REV.L[REV.i];if(!x)return;
   const v=vEl();v&&v.pause();S.events=S.events.filter(y=>y!==x.e);S.dirty=true;save();renderAll();toast('Záznam smazán');revAfter();}
 function revPlay(){
   const v=vEl(),x=REV.L[REV.i];if(!v||!x)return;
-  {const nv=vidT(x.e.per,evT(x.e));if(nv!=null)x.v=nv;} // vždy podle aktuální synchronizace
+  {const nv=vidT(x.e.per,evT(x.e),vK(x.e));if(nv!=null)x.v=nv;} // vždy podle aktuální synchronizace
   const go=()=>{v.currentTime=Math.max(0,x.v-vState().pre);v.play().catch(()=>{}); // stejný předstih jako při klepnutí v seznamu
     const stop=()=>{if(!REV.on||REV.L[REV.i]!==x){v.removeEventListener('timeupdate',stop);return;}if(v.currentTime>=x.v+2){v.pause();v.removeEventListener('timeupdate',stop);}};
     v.addEventListener('timeupdate',stop);};
@@ -3140,9 +3147,9 @@ function revNow(){
     const g=Math.max(0,Math.min(perLen(e.per),evT(e)+d));e.time=Math.floor(g);if(e.tt!=null)e.tt=Math.round(g*100)/100;
     if(S.logV&&e.ice)TEAMS.forEach(t=>{if((S.shiftLog[t]||[]).length&&!(e.iceM&&e.iceM[t]))e.ice[t]=iceAt(t,e.per,g);});
     toast(`Čas záznamu posunut o ${d>0?'+':''}${Math.round(d)} s`);
-  }else{vAddPt(e.per,evT(e),'akce '+PER_LABEL[e.per]+' '+mmss(e.time));}
+  }else{vAddPt(e.per,evT(e),'akce '+PER_LABEL[e.per]+' '+mmss(e.time),vK(e));}
   e.vchk='moved';REV.c.mv++;revSave();
-  REV.L=REV.L.map(y=>({...y,v:vidT(y.per,y.e?evT(y.e):y.g)}));REV.i++;revShow();
+  REV.L=REV.L.map(y=>({...y,v:vidT(y.per,y.e?evT(y.e):y.g,y.e?vK(y.e):'fo')}));REV.i++;revShow();
 }
 function revEnd(){
   REV.on=false;const c=REV.c,bad=S.events.filter(e=>e.vchk==='bad').length;
@@ -3172,8 +3179,8 @@ function batSegs(n){
     else if(['shot','miss'].includes(e.type)&&mine&&e.p===n&&o.shots)k='s';
     else if(e.type==='block'&&!mine&&e.sh===n&&o.shots)k='s';
     else if(e.type==='fo'&&o.fo&&((mine&&e.p===n)||(!mine&&e.opp===n)))k='f';
-    if(k)items.push({e,per:e.per,g:evT(e),time:e.time,v:vidT(e.per,evT(e)),html:evText(e)});});
-  if(o.shf)(S.shiftLog&&S.shiftLog[my]||[]).filter(x=>x.n===n&&x.e!=null).forEach(x=>items.push({per:x.per,g:x.s,time:Math.floor(x.s),v:vidT(x.per,x.s),vEnd:vidT(x.per,x.e),shift:1,html:'Střídání #'+n+' '+mmss(x.s)+'–'+mmss(x.e)}));
+    if(k)items.push({e,per:e.per,g:evT(e),time:e.time,v:vidT(e.per,evT(e),vK(e)),html:evText(e)});});
+  if(o.shf)(S.shiftLog&&S.shiftLog[my]||[]).filter(x=>x.n===n&&x.e!=null).forEach(x=>items.push({per:x.per,g:x.s,time:Math.floor(x.s),v:vidT(x.per,x.s,'fo'),vEnd:vidT(x.per,x.e),shift:1,html:'Střídání #'+n+' '+mmss(x.s)+'–'+mmss(x.e)}));
   const sg=items.map(clipSeg).filter(Boolean).sort((a,b)=>a.a-b.a),out=[];
   sg.forEach(q=>{const l=out[out.length-1];if(l&&q.a<=l.b+1){l.b=Math.max(l.b,q.b);}else out.push({...q});});
   return out;
@@ -3276,7 +3283,7 @@ function vRenderList(){
   document.querySelectorAll('[data-vi]').forEach(r=>r.onclick=ev=>{if(ev.target.closest('[data-vs],[data-vk]'))return;vGo(+r.dataset.vi);});
   document.querySelectorAll('[data-vk]').forEach(b=>b.onclick=()=>{const x=VID.list[+b.dataset.vk],k=vKey(x);if(VID.sel.has(k))VID.sel.delete(k);else VID.sel.set(k,x);b.classList.toggle('on');vSelBar();});
   vSelBar();
-  document.querySelectorAll('[data-vs]').forEach(b=>b.onclick=()=>{const x=VID.list[+b.dataset.vs];vAddPt(x.per,x.g,(x.shift?'střídání ':'akce ')+PER_LABEL[x.per]+' '+mmss(x.time));});
+  document.querySelectorAll('[data-vs]').forEach(b=>b.onclick=()=>{const x=VID.list[+b.dataset.vs];vAddPt(x.per,x.g,(x.shift?'střídání ':'akce ')+PER_LABEL[x.per]+' '+mmss(x.time),x.shift?'fo':vK(x.e));});
 }
 const vKey=x=>x.e?'e'+x.e.id:'s'+x.per+'_'+x.g;
 function vSelBar(){const b=$('#vSelBar');if(!b)return;
@@ -3307,10 +3314,10 @@ function vTick(){
   if(!VID.cut||VID.idx<0)return;const v=vEl(),x=VID.list[VID.idx];if(!v||!x||x.v==null)return;
   if(v.currentTime>(x.vEnd!=null?x.vEnd+1:x.v+VPOST)){if(VID.idx<VID.list.length-1)vGo(VID.idx+1);else{v.pause();VID.cut=false;$('#vCut')&&$('#vCut').classList.remove('on');}}
 }
-function vAddPt(per,g,label){
+function vAddPt(per,g,label,k){
   const v=vEl();if(!v){toast('Nejdřív vyber video');return;}
   const P=vState().pts.filter(a=>!(a.per===per&&Math.abs(a.g-g)<1));
-  P.push({per,g:Math.round(g*100)/100,v:Math.round(v.currentTime*100)/100,l:label});S.vid.pts=P;
+  P.push({per,g:Math.round(g*100)/100,v:Math.round(v.currentTime*100)/100,l:label,...(k?{k}:{})});S.vid.pts=P;
   vSave();vRenderList();vRenderSync();toast('Synchronizováno: '+label);
 }
 function vRenderSync(){
@@ -3323,7 +3330,7 @@ function vRenderSync(){
     ${P.length?`<div class="vpts">${P.slice().sort((a,b)=>a.per-b.per||a.g-b.g).map(a=>`<span>${PER_LABEL[a.per]} ${mmss(a.g)} → ${mmss(a.v)}<button data-vdel="${a.per}|${a.g}">✕</button></span>`).join('')}</div>`:''}
     <div class="vhow">Jemné doladění: najdi akci ve videu a klepni u ní v seznamu na ⟲.
       Předstih: <select id="vPre">${[3,5,8,10,15].map(s=>`<option ${s===S.vid.pre?'selected':''}>${s}</option>`).join('')}</select> s</div>`;
-  box.querySelectorAll('[data-vp]').forEach(b=>b.onclick=()=>vAddPt(+b.dataset.vp,0,'začátek '+(b.dataset.vp<4?b.dataset.vp+'. tř.':'prodl.')));
+  box.querySelectorAll('[data-vp]').forEach(b=>b.onclick=()=>vAddPt(+b.dataset.vp,0,'začátek '+(b.dataset.vp<4?b.dataset.vp+'. tř.':'prodl.'),'fo'));
   box.querySelectorAll('[data-vdel]').forEach(b=>b.onclick=()=>{const[p,g]=b.dataset.vdel.split('|');S.vid.pts=S.vid.pts.filter(a=>!(a.per==p&&a.g==g));vSave();vRenderList();vRenderSync();});
   $('#vPre').onchange=e=>{S.vid.pre=+e.target.value;vSave();};
 }
