@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-29 02:48";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-29 03:00";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -2075,15 +2075,21 @@ function renderSettings(){
   $('#modeSel').value=S.mode;$('#locChk').checked=S.shotLoc;$('#colChk').checked=S.padCol!==false;
   $('#mySel').innerHTML=TEAMS.map(t=>`<option value="${t}" ${S.my===t?'selected':''}>${esc(S[t].name)}</option>`).join('');
   let sb=$('#swapBox');if(!sb){sb=document.createElement('div');sb.id='swapBox';$('#teamsSet').after(sb);}
-  sb.innerHTML=fixBanner()+(S.events.length?'':`<button class="btn" id="swapB" style="width:100%;margin-top:8px">⇄ Prohodit domácí a hosty <small style="color:var(--mut);font-weight:500">(i se soupiskami)</small></button>`);
-  bindFix(sb);const b=$('#swapB');if(b)b.onclick=()=>swapSlots(true);
+  sb.innerHTML=fixBanner()+`<button class="btn" id="swapB" style="width:100%;margin-top:8px">⇄ Prohodit domácí a hosty <small style="color:var(--mut);font-weight:500">(${S.events.length?'i se všemi záznamy':'i se soupiskami'})</small></button>`;
+  bindFix(sb);const b=$('#swapB');if(b)b.onclick=()=>{
+    if(S.events.length&&!b.classList.contains('arm')){b.classList.add('arm');b.innerHTML='Opravdu prohodit? Klepni znovu';setTimeout(()=>{if(b.isConnected)renderSettings();},4000);return;}
+    swapSlots(true);if(S.archId)toast('Prohozeno – nezapomeň zápas znovu uložit do archivu');};
 }
 /* ---------- prohození domácích a hostů ---------- */
 const rosterMisplaced=()=>!S.events.length&&!S[S.my].roster.length&&S[other(S.my)].roster.length>0;
 function swapSlots(withNames){
-  if(S.events.length){toast('Prohodit jde jen před prvním záznamem zápasu');return;}
+  if(S.events.length&&!withNames){toast('Přesunout soupisku jde jen před prvním záznamem zápasu');return;}
   const sw=o=>{if(!o)return;const x=o.home;o.home=o.away;o.away=x;};
-  if(withNames){sw(S);S.my=other(S.my);}
+  if(withNames){sw(S);S.my=other(S.my);
+    // i odehraný zápas: přepsat tým u všech záznamů (statistiky zůstanou u stejných hráčů)
+    S.events.forEach(e=>{e.team=other(e.team);sw(e.ice);sw(e.iceM);if(e.zh)e.zh=flipZ(e.zh);});
+    if(S.so&&S.so.att)S.so.att.forEach(a=>{a.team=other(a.team);});
+    S.dirty=true;}
   else['roster','color'].forEach(k=>{const x=S.home[k];S.home[k]=S.away[k];S.away[k]=x;});
   ['onIce','lines','cur','toi','shifts','shiftLog','goalie','lastGk'].forEach(k=>sw(S[k]));
   rTeam=null;mapTeam=null;save();renderAll();renderSettings();
