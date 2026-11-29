@@ -382,7 +382,6 @@
    "no": "3212",
    "home": "HC Slavia Praha",
    "away": "HC RT TORAX PORUBA 2011",
-   "state": "Připraveno",
    "venue": "Praha, Zimní stadion Eden"
   },
   {
@@ -393,7 +392,6 @@
    "no": "3219",
    "home": "HC Slavia Praha",
    "away": "HC KOMETA BRNO",
-   "state": "Připraveno",
    "venue": "Praha, Zimní stadion Eden"
   },
   {
@@ -404,7 +402,6 @@
    "no": "3225",
    "home": "Bílí Tygři Liberec",
    "away": "HC Slavia Praha",
-   "state": "Připraveno",
    "venue": "Liberec, Home Credit Arena"
   },
   {
@@ -415,9 +412,8 @@
    "no": "3233",
    "home": "BK Mladá Boleslav",
    "away": "HC Slavia Praha",
-   "state": "Připraveno",
    "venue": "Mladá Boleslav, ŠKOENERGO Aréna"
   }
  ],
- "updated": "2026-11-29T21:55:32Z"
+ "updated": "2026-11-29T21:58:59Z"
 }
