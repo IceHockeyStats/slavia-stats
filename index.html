@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-29 05:16";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-29 05:19";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -177,7 +177,7 @@ body.pdfx .prtiles{grid-template-columns:repeat(7,1fr)!important}
 .sri{display:flex;align-items:center;gap:6px;background:var(--panel2,#1b1d23);border-radius:10px;padding:8px 10px}
 .sri>div{flex:1;min-width:0}.sri b{display:block;font-size:14px}.sri small{color:var(--mut);font-size:12px;word-break:break-all}
 .sri .btn{width:auto;margin:0;padding:8px 12px}
-body.plmode #nav [data-v=game],body.plmode #nav [data-v=stats],body.plmode #nav [data-v=roster],body.plmode #nav [data-v=set],body.plmode [data-open]{display:none!important}
+body.plmode #nav [data-v=game],body.plmode #nav [data-v=stats],body.plmode #nav [data-v=roster],body.plmode #nav [data-v=players],body.plmode #nav [data-v=season],body.plmode #nav [data-v=team],body.plmode [data-open]{display:none!important}
 #vidv .sri .btn,.sri a.btn{width:auto;margin:0;padding:8px 12px;text-decoration:none;text-align:center}
 #vidv .vbad{display:inline-block;background:#7f1d1d;color:#fecaca;font-size:11px;font-weight:700;border-radius:5px;padding:1px 5px;margin-right:3px}
 .vbad{display:inline-block;background:#7f1d1d;color:#fecaca;font-size:11px;font-weight:700;border-radius:5px;padding:1px 5px;margin-right:3px}
@@ -195,8 +195,8 @@ body.vrev #vidv .vctl{display:none}
 @media (pointer:coarse){#vidv .rvhint{display:none}}
 body.ro #impBtn{display:none!important}
 body.emb #clCard{display:none}
-body.ro:not(.emb) #nav [data-v=game],body.ro:not(.emb) #nav [data-v=roster]{display:none!important}
-body.ro:not(.emb) #v-set>.card:not(#accCard){display:none}
+body.ro:not(.emb) #nav [data-v=game],body.ro:not(.emb) #nav [data-v=roster],body.ro:not(.emb) #nav [data-v=team]{display:none!important}
+body.ro:not(.emb) #v-set>.card:not(#accCard):not(#clCard){display:none}
 html:not(.pwa) body.ro:not(.emb) #nav [data-v=set]{display:none!important}
 </style>
 <style>
@@ -448,7 +448,7 @@ details.bulk summary{color:var(--mut);font-size:13px;cursor:pointer;padding:6px 
 .mapk .chip:not(.sel)[data-mk="goal"],.mapk .chip:not(.sel)[data-mk="shot"],.mapk .chip:not(.sel)[data-mk="miss"],.mapk .chip:not(.sel)[data-mk="block"]{opacity:.55}
 body.ro #curCard,body.ro .ownonly{display:none}
 .embonly{display:none}body.emb .embonly{display:block}
-body.emb #nav [data-v=game],body.emb #nav [data-v=roster],body.emb #nav [data-v=set]{display:none}
+body.emb #nav [data-v=game],body.emb #nav [data-v=roster],body.emb #nav [data-v=set],body.emb #nav [data-v=team]{display:none}
 body.emb #board .clock-btns,body.emb #board .adj{visibility:hidden}
 .clst{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.4}
 .clst .ico{font-size:20px;line-height:1}
@@ -768,49 +768,62 @@ body.pdfx .rscroll{overflow:visible!important}
 .shotF .sbadge{width:24px;height:24px;margin-right:8px}
 .shotH .sbadge.shl{display:block;width:66px;height:66px;margin:0 auto 10px}
 
-/* ===== úvodní obrazovka (Domů) – světlá, klubová ===== */
-html:has(body[data-view=home]),body[data-view=home]{background:#f3f3f5}
+/* ===== úvodní obrazovka (Domů) – tmavá jako ostatní záložky ===== */
 body[data-view=home] .brandbar{display:none}
-body[data-view=home] .wrap{padding-top:0}
-body[data-view=home] nav{background:#fffffff2;border-top-color:#e4e4e8}
-body[data-view=home] nav button{color:#5b616d}
-body[data-view=home] nav button.on{color:#fff;background:#d7141a}
-#home{color:#16181d;margin:0 -12px}
-#home .hhero{background:#d7141a;color:#fff;padding:calc(18px + env(safe-area-inset-top)) 18px 20px;border-radius:0 0 26px 26px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
-#home .hhero .sbadge{width:88px;height:88px}
-#home .hhero b{font-family:var(--fc);font-weight:800;font-size:25px;letter-spacing:.04em}
+#home{color:var(--txt)}
+#home .hhero{background:linear-gradient(180deg,#1c1e24,#141519);border-top:3px solid var(--brand);border-radius:var(--r);margin-top:calc(4px + env(safe-area-inset-top));padding:18px 16px 16px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+#home .hhero .sbadge{width:76px;height:76px}
+#home .hhero b{font-family:var(--fc);font-weight:800;font-size:24px;letter-spacing:.05em}
 #home .hchips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
-#home .hchips span{background:rgba(0,0,0,.22);border-radius:20px;padding:5px 12px;font-size:13px;font-weight:600}
-#home .hbody{padding:14px 14px 10px;display:flex;flex-direction:column;gap:12px;max-width:640px;margin:0 auto}
-#home .hcard{background:#fff;border-radius:18px;padding:14px 16px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
-#home .hlbl{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.06em;color:#b3080e;text-transform:uppercase}
-#home .hlbl i{width:8px;height:8px;border-radius:4px;background:#d7141a}
-#home .hlbl.g{color:#5b616d}
+#home .hchips span{background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:5px 12px;font-size:13px;font-weight:600}
+#home .hbody{padding:12px 0 10px;display:flex;flex-direction:column;gap:12px;max-width:760px;margin:0 auto}
+#home .hcard{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+#home .hlbl{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.06em;color:#ff5a5f;text-transform:uppercase}
+#home .hlbl i{width:8px;height:8px;border-radius:4px;background:var(--brand)}
+#home .hlbl.g{color:var(--mut)}
 #home .hmatch{display:flex;align-items:center;gap:12px}
 #home .hmatch .t{flex:1;min-width:0}
 #home .hmatch .n{font-family:var(--fc);font-weight:700;font-size:20px;margin-top:4px}
 #home .hmatch .n b{font-weight:800}
-#home .hmatch small{font-size:13px;color:#5b616d}
-#home .hbtn{height:48px;padding:0 18px;border-radius:14px;background:#d7141a;color:#fff;font-weight:700;font-size:15px;white-space:nowrap}
-#home .hbtn.s{background:#f0f0f3;color:#16181d}
+#home .hmatch small{font-size:13px;color:var(--mut)}
+#home .hbtn{height:46px;padding:0 18px;border-radius:12px;background:var(--brand);color:#fff;font-weight:700;font-size:15px;white-space:nowrap}
+#home .hbtn.s{background:var(--panel2);color:var(--txt);border:1px solid var(--line)}
 #home .hrow{display:flex;gap:8px;margin-top:12px}
 #home .hrow .hbtn{flex:1}
 #home .htiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-#home .htiles button{height:68px;border-radius:16px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.08);display:flex;align-items:center;gap:10px;padding:0 14px;color:#16181d;font-weight:700;font-size:15px;text-align:left}
-#home .htiles button span{width:40px;height:40px;flex:none;border-radius:12px;background:#fde8e9;color:#d7141a;display:flex;align-items:center;justify-content:center}
+#home .htiles button{height:64px;border-radius:var(--r);background:var(--panel);border:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:0 12px;color:var(--txt);font-weight:700;font-size:15px;text-align:left}
+#home .htiles button span{width:38px;height:38px;flex:none;border-radius:10px;background:#3a1215;color:#ff5a5f;display:flex;align-items:center;justify-content:center}
 #home .htiles svg{width:20px;height:20px}
-#home .hres{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #eeeef0;width:100%;text-align:left;color:#16181d}
+#home .hres{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);width:100%;text-align:left;color:var(--txt)}
 #home .hres:last-child{border-bottom:0}
 #home .hres .r{width:38px;height:24px;flex:none;border-radius:6px;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center}
-#home .hres .r.W{background:#dff5ea;color:#0f6b43}#home .hres .r.L{background:#fde8e9;color:#b3080e}#home .hres .r.O{background:#fff1dc;color:#9a5a00}#home .hres .r.T{background:#ececf0;color:#3a3d45}
+#home .hres .r.W{background:#123a28;color:#30c48d}#home .hres .r.L{background:#3b1215;color:#ff6b70}#home .hres .r.O{background:#3a2a10;color:#f5a524}#home .hres .r.T{background:#2a2d35;color:#c9ccd3}
 #home .hres .o{flex:1;min-width:0;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#home .hres .o em{font-style:normal;color:#5b616d;font-weight:500}
+#home .hres .o em{font-style:normal;color:var(--mut);font-weight:500}
 #home .hres .s{font-family:var(--fc);font-weight:700;font-size:16px}
-#home .hres .d{font-size:12px;color:#5b616d;width:44px;text-align:right}
+#home .hres .d{font-size:12px;color:var(--mut);width:44px;text-align:right}
 #home .hhd{display:flex;justify-content:space-between;align-items:center;margin-bottom:2px}
-#home .hhd button{color:#b3080e;font-weight:700;font-size:13px;padding:6px 0}
-#home .hempty{color:#5b616d;font-size:14px;padding:6px 0}
+#home .hhd button{color:#ff5a5f;font-weight:700;font-size:13px;padding:6px 0}
+#home .hempty{color:var(--mut);font-size:14px;padding:6px 0}
 
+/* ===== navigace: hlavní lišta + sekce zápasu nad ní ===== */
+nav{flex-direction:column}
+nav .nrow{display:flex;width:100%}
+nav .mnav{display:none;background:var(--brand);border-radius:16px 16px 0 0;margin:-2px 0 0;padding:6px 4px 5px;gap:2px}
+body.inmatch nav .mnav{display:flex}
+nav .mnav button{color:#fff;font-weight:500}
+nav .mnav button svg{width:20px;height:20px}
+nav .mnav button.on{background:#fff;color:#b3080e;font-weight:700}
+body.inmatch nav .nrow button[data-v=arch].on{border-radius:0 0 10px 10px}
+body.inmatch nav{padding-top:0}
+@media (min-width:900px) and (min-height:541px){nav .nrow,nav .mnav{max-width:900px;width:100%;margin-left:auto;margin-right:auto;box-sizing:border-box}}
+@media (orientation:landscape) and (max-height:540px){
+  nav .nrow{flex-direction:column;gap:2px}
+  nav .mnav{flex-direction:column;border-radius:10px;margin:0 0 6px;padding:4px 3px}
+  nav .mnav button svg{display:none}
+  nav .mnav button{padding:5px 1px;font-size:9.5px}
+  body.inmatch nav .nrow button[data-v=arch].on{border-radius:10px}
+}
 /* iOS přibližuje obraz při psaní do pole s písmem menším než 16 px */
 @media (pointer:coarse){input,select,textarea{font-size:16px!important}}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -878,9 +891,20 @@ body{overflow-x:hidden}
     </div>
   </section>
 
-  <!-- SESTAVA -->
-  <section class="view" id="v-roster">
-    <div class="seg" id="rSeg" style="margin-top:12px"></div>
+  <!-- HRÁČI – SEZÓNA -->
+  <section class="view" id="v-season">
+    <div class="card">
+      <h2>Sezóna<button class="shotB noexp" data-shot="season" aria-label="Uložit jako obrázek"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button></h2>
+      <select id="seasTeam" style="margin-bottom:10px;display:none"></select>
+      <div id="seasTeamBox"></div>
+      <div class="scroll"><table class="ptab" id="seasP"></table></div>
+      <div class="hint">Z zápasy · G góly · A asistence · B body · ± plus/minus · S střely · TM trestné minuty · TOI ∅ průměrný čas na ledě · Buly % úspěšnost · CF% podíl pokusů o střelu při vyrovnaném počtu hráčů, když byl hráč na ledě<br><b>Klepnutím na hráče otevřeš jeho profil.</b></div>
+    </div>
+  </section>
+
+  <!-- TÝM -->
+  <section class="view" id="v-team">
+    <div class="hint" style="margin:12px 2px 0">Soupiska klubu – předvyplní se do každého nového zápasu.</div>
     <div class="card">
       <h2>Soupiska <span id="rCnt" style="color:var(--mut);font-size:15px"></span></h2>
       <div id="rList"></div>
@@ -891,78 +915,24 @@ body{overflow-x:hidden}
         <button class="btn" id="rBulkBtn">Přidat ze seznamu</button>
       </details>
     </div>
+  </section>
+
+  <!-- SESTAVA -->
+  <section class="view" id="v-roster">
+    <div class="seg" id="rSeg" style="margin-top:12px"></div>
     <div class="card">
       <h2>Formace do zápasu</h2>
       <div class="hint" style="margin:-4px 0 10px">Klepni na pozici a vyber hráče. Při zápase pak jedním klepnutím vystřídáš celou formaci.</div>
       <div id="lines"></div>
       <div class="grid2"><button class="btn" id="lAuto">Doplnit podle pozic</button><button class="btn dng" id="lClear">Vyprázdnit</button></div>
     </div>
-  </section>
-
-  <!-- ARCHIV -->
-  <section class="view" id="v-arch">
-    <div class="card embonly"><div class="clst"><span class="ico">📊</span><div id="embNote"></div></div><button class="btn pri" id="embRep" style="margin-top:10px">📋 Zápasové reporty a tisk</button></div>
-    <div class="card" id="curCard">
-      <h2>Aktuální zápas</h2>
-      <div id="curInfo" class="arcur"></div>
-      <button class="btn pri" id="stashArch" style="display:none"></button>
-      <button class="btn" id="aLog">Zobrazit a upravit záznamy</button>
-      <button class="btn pri" id="aSave">Uložit do archivu</button>
-      <button class="btn" id="aSaveNew">Uložit a začít nový zápas</button>
-      <button class="btn dng" id="newGame">Nový zápas bez uložení</button>
-    </div>
-    <div class="card ownonly">
-      <h2>Export pro trenéra</h2>
-      <div class="hint" style="margin:-4px 0 8px;font-size:13px">Jeden soubor s prohlížečem statistik a všemi zápasy z archivu. Trenér ho otevře v prohlížeči bez účtu a bez internetu. Po každém zápase pošli nový.</div>
-      <button class="btn pri" id="embBtn">📄 Vytvořit soubor pro trenéra</button>
-      <div class="hint" id="embInfo"></div>
-    </div>
-    <div class="card" id="clCard">
-      <h2>Cloud a přístup</h2>
-      <div id="clStat" class="clst"></div>
-      <div id="bkStat" class="clst" style="margin-top:8px"></div>
-      <details class="bulk ownonly"><summary>Jak dát přístup trenérovi</summary>
-        <div class="hint" style="font-size:13px;line-height:1.5">1. Na stránce aplikace v Claude otevři sdílení a pozvi trenéra (jako <b>Viewer</b> – jen prohlížení).<br>
-        2. Trenér se přihlásí do svého účtu Claude a otevře odkaz.<br>
-        3. Uvidí všechny zápasy uložené do archivu, sezónní statistiky, profily hráčů i časové osy. Nic nemůže změnit.<br>
-        Rozehraný zápas se do archivu a cloudu ukládá automaticky – nejpozději po minutě, hned po gólu, na konci třetiny a když aplikaci zavřeš (je potřeba připojení, jinak se nahraje později).</div>
-      </details>
-    </div>
     <div class="card">
-      <h2>Sezóna<button class="shotB noexp" data-shot="season" aria-label="Uložit jako obrázek"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button></h2>
-      <select id="seasTeam" style="margin-bottom:10px;display:none"></select>
-      <div id="seasTeamBox"></div>
-      <div class="scroll"><table class="ptab" id="seasP"></table></div>
-      <div class="hint">Z zápasy · G góly · A asistence · B body · ± plus/minus · S střely · TM trestné minuty · TOI ∅ průměrný čas na ledě · Buly % úspěšnost · CF% podíl pokusů o střelu při vyrovnaném počtu hráčů, když byl hráč na ledě<br><b>Klepnutím na hráče otevřeš jeho profil.</b></div>
-    </div>
-    <div class="card">
-      <h2>Odehrané zápasy</h2>
-      <input id="archQ" type="search" placeholder="🔍 Hledat soupeře…" autocomplete="off"><div id="archList"></div>
-      <button class="btn ownonly" id="demoBtn">Vložit ukázkový zápas</button>
-    </div>
-    <div class="card ownonly">
-      <h2>Záloha</h2>
-      <div class="hint" style="margin:-4px 0 4px">Po přihlášení se archiv zálohuje do cloudu automaticky. Zálohu do souboru si můžeš stáhnout navíc.</div>
-      <button class="btn" id="bkSave">Stáhnout zálohu archivu</button>
-      <button class="btn" id="bkLoad">Obnovit ze zálohy (soubor)</button>
-      <input type="file" id="bkFile" accept=".json,application/json,text/plain" style="display:none">
-      <details class="bulk"><summary>Obnovit vložením textu zálohy</summary>
-        <textarea id="bkTa" placeholder="Sem vlož obsah souboru se zálohou"></textarea>
-        <button class="btn" id="bkTaBtn">Obnovit</button>
-      </details>
-      <textarea class="out" id="bkOut" readonly></textarea>
-    </div>
-  </section>
-
-  <!-- NASTAVENÍ -->
-  <section class="view" id="v-set">
-    <div class="card">
-      <h2>Týmy</h2>
+      <h2>Soupeř a týmy</h2>
       <div class="grid2" id="teamsSet"></div>
-      <div class="hint">Hráče a formace nastavíš v záložce Sestava.</div>
+      <div class="hint">Soupisku klubu upravíš v záložce Tým. Hráče do formací vybíráš tady v Sestavě.</div>
     </div>
     <div class="card">
-      <h2>Zápas</h2>
+      <h2>Nastavení zápasu</h2>
       <div class="grid2">
         <div class="f"><label>Sbírat data</label><select id="modeSel"><option value="one">Jen z mého týmu</option><option value="both">Z obou týmů</option></select></div>
         <div class="f"><label>Můj tým</label><select id="mySel"></select></div>
@@ -980,7 +950,60 @@ body{overflow-x:hidden}
       <button class="btn" id="expCsv">Exportovat CSV (Excel)</button>
       <button class="btn" id="cpySum">Kopírovat textový souhrn</button>
       <textarea class="out" id="outTa" readonly></textarea>
-      <div class="hint">Uložení zápasu, nový zápas a zálohu najdeš v záložce Archiv.</div>
+      <div class="hint">Zápas se ukládá automaticky. Nový zápas založíš v záložce Zápasy, zálohu a sdílení najdeš ve Více.</div>
+    </div>
+  </section>
+
+  <!-- ARCHIV -->
+  <section class="view" id="v-arch">
+    <div class="card embonly"><div class="clst"><span class="ico">📊</span><div id="embNote"></div></div><button class="btn pri" id="embRep" style="margin-top:10px">📋 Zápasové reporty a tisk</button></div>
+    <div class="card" id="curCard">
+      <h2>Aktuální zápas</h2>
+      <button class="btn pri" id="curOpen" style="margin-bottom:8px">Otevřít zápas</button>
+      <div id="curInfo" class="arcur"></div>
+      <button class="btn pri" id="stashArch" style="display:none"></button>
+      <button class="btn" id="aLog">Zobrazit a upravit záznamy</button>
+      <button class="btn pri" id="aSave">Uložit do archivu</button>
+      <button class="btn" id="aSaveNew">Uložit a začít nový zápas</button>
+      <button class="btn dng" id="newGame">Nový zápas bez uložení</button>
+    </div>
+    <div class="card">
+      <h2>Všechny zápasy</h2>
+      <input id="archQ" type="search" placeholder="🔍 Hledat soupeře…" autocomplete="off"><div id="archList"></div>
+      <button class="btn ownonly" id="demoBtn">Vložit ukázkový zápas</button>
+    </div>
+  </section>
+
+  <!-- NASTAVENÍ -->
+  <section class="view" id="v-set">
+    <div class="card" id="clCard">
+      <h2>Cloud a přístup</h2>
+      <div id="clStat" class="clst"></div>
+      <div id="bkStat" class="clst" style="margin-top:8px"></div>
+      <details class="bulk ownonly"><summary>Jak dát přístup trenérovi</summary>
+        <div class="hint" style="font-size:13px;line-height:1.5">1. Na stránce aplikace v Claude otevři sdílení a pozvi trenéra (jako <b>Viewer</b> – jen prohlížení).<br>
+        2. Trenér se přihlásí do svého účtu Claude a otevře odkaz.<br>
+        3. Uvidí všechny zápasy uložené do archivu, sezónní statistiky, profily hráčů i časové osy. Nic nemůže změnit.<br>
+        Rozehraný zápas se do archivu a cloudu ukládá automaticky – nejpozději po minutě, hned po gólu, na konci třetiny a když aplikaci zavřeš (je potřeba připojení, jinak se nahraje později).</div>
+      </details>
+    </div>
+    <div class="card ownonly">
+      <h2>Export pro trenéra</h2>
+      <div class="hint" style="margin:-4px 0 8px;font-size:13px">Jeden soubor s prohlížečem statistik a všemi zápasy z archivu. Trenér ho otevře v prohlížeči bez účtu a bez internetu. Po každém zápase pošli nový.</div>
+      <button class="btn pri" id="embBtn">📄 Vytvořit soubor pro trenéra</button>
+      <div class="hint" id="embInfo"></div>
+    </div>
+    <div class="card ownonly">
+      <h2>Záloha</h2>
+      <div class="hint" style="margin:-4px 0 4px">Po přihlášení se archiv zálohuje do cloudu automaticky. Zálohu do souboru si můžeš stáhnout navíc.</div>
+      <button class="btn" id="bkSave">Stáhnout zálohu archivu</button>
+      <button class="btn" id="bkLoad">Obnovit ze zálohy (soubor)</button>
+      <input type="file" id="bkFile" accept=".json,application/json,text/plain" style="display:none">
+      <details class="bulk"><summary>Obnovit vložením textu zálohy</summary>
+        <textarea id="bkTa" placeholder="Sem vlož obsah souboru se zálohou"></textarea>
+        <button class="btn" id="bkTaBtn">Obnovit</button>
+      </details>
+      <textarea class="out" id="bkOut" readonly></textarea>
     </div>
   </section>
 </div>
@@ -989,13 +1012,21 @@ body{overflow-x:hidden}
   <button id="repPdf" class="pri">📄 Uložit PDF</button><button id="repPrint">🖨 Tisk</button><button id="repApp" class="embonly">Procházet interaktivně</button></div><div id="repBody"></div></div>
 
 <nav id="nav">
+  <div class="mnav" id="mnav">
+    <button data-v="game" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M10 2h4"/></svg>Zápis</button>
+    <button data-v="roster"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M3 12h18"/></svg>Sestava</button>
+    <button data-v="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Statistiky</button>
+    <button data-v="players"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/></svg>Hráči</button>
+    <button data-mv="vid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="M17 10l4-3v10l-4-3"/></svg>Video</button>
+    <button data-mv="rep"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Report</button>
+  </div>
+  <div class="nrow">
   <button data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Domů</button>
-  <button data-v="game" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Zápas</button>
-  <button data-v="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Statistiky</button>
-  <button data-v="players"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.8.8 3 2.6 3.5 5.2"/></svg>Hráči</button>
-  <button data-v="roster"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M3 12h18"/><circle cx="7.5" cy="8" r="1" fill="currentColor"/><circle cx="16.5" cy="16" r="1" fill="currentColor"/></svg>Sestava</button>
-  <button data-v="arch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/></svg>Archiv</button>
-  <button data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="var(--bg)"/><circle cx="15" cy="12" r="2" fill="var(--bg)"/><circle cx="7" cy="18" r="2" fill="var(--bg)"/></svg>Nastavení</button>
+  <button data-v="arch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/></svg>Zápasy</button>
+  <button data-v="season"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.8.8 3 2.6 3.5 5.2"/></svg>Hráči</button>
+  <button data-v="team"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M3 12h18"/><circle cx="7.5" cy="8" r="1" fill="currentColor"/><circle cx="16.5" cy="16" r="1" fill="currentColor"/></svg>Tým</button>
+  <button data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="var(--bg)"/><circle cx="15" cy="12" r="2" fill="var(--bg)"/><circle cx="7" cy="18" r="2" fill="var(--bg)"/></svg>Více</button>
+  </div>
 </nav>
 
 <div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
@@ -2360,6 +2391,7 @@ const HI={video:'<rect x="3" y="5" width="14" height="14" rx="2"/><path d="M17 1
   arch:'<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/>',roster:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M3 12h18"/>'};
 const hIco=k=>`<span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${HI[k]}</svg></span>`;
 const hNav=v=>{const b=document.querySelector(`#nav [data-v=${v}]`);b&&b.click();};
+$('#curOpen')&&($('#curOpen').onclick=()=>hNav(S.events.length?(overInfo()?'stats':'game'):'roster'));
 function hOpenThen(id,fn){if(S.archId===id){fn();return;}openMatch(id);setTimeout(()=>{if(S.archId===id)fn();},60);}
 function renderHome(){
   const el=$('#home');if(!el)return;
@@ -2392,16 +2424,16 @@ function renderHome(){
       <div class="hmatch"><div class="t"><div class="n">${esc(a.state.home.name.replace(/^(HC|HK|SK|TJ) /,''))} – ${esc(a.state.away.name.replace(/^(HC|HK|SK|TJ) /,''))} <b>${FS.home}:${FS.away}${i.so?' sn':i.ot?' p':''}</b></div></div></div>
       <div class="hrow"><button class="hbtn s" data-h="lrep">${pl?'Můj report':'Report'}</button><button class="hbtn" data-h="lvid">${pl?'Moje video':'Video'}</button></div></div>`;}
   const tiles=pl?`<button data-h="lvid">${hIco('video')}Moje video</button><button data-h="lrep">${hIco('rep')}Můj report</button><button data-h="arch">${hIco('arch')}Zápasy</button>`
-    :`${own?`<button data-h="video">${hIco('video')}Video</button>`:''}<button data-h="stats">${hIco('stats')}Statistiky</button><button data-h="players">${hIco('players')}Hráči</button><button data-h="rep">${hIco('rep')}Reporty</button>${own?`<button data-h="roster">${hIco('roster')}Sestava</button>`:''}<button data-h="arch">${hIco('arch')}Archiv</button>`;
+    :`${own?`<button data-h="video">${hIco('video')}Video</button>`:''}<button data-h="stats">${hIco('stats')}Statistiky</button><button data-h="players">${hIco('players')}Hráči – sezóna</button><button data-h="rep">${hIco('rep')}Reporty</button>${own?`<button data-h="roster">${hIco('roster')}Tým</button>`:''}<button data-h="arch">${hIco('arch')}Zápasy</button>`;
   const res=L.slice(0,5).map(({a,i})=>{const my=a.state.my||'home',cls=i.res==='W'&&!i.so&&!i.ot?'W':i.res==='L'&&!i.so&&!i.ot?'L':i.res==='T'?'T':'O';
     return `<button class="hres" data-ho="${a.id}"><span class="r ${cls}">${i.resL}</span><span class="o"><em>${my==='home'?'vs':'@'}</em> ${esc(opp(a.state))}</span><span class="s">${i.gf}:${i.ga}${i.so?' sn':i.ot?' p':''}</span><span class="d">${a.date?fmtDate(a.date).replace(/ \d{4}$/,''):''}</span></button>`;}).join('');
   el.innerHTML=`<div class="hhero"><span class="sbadge"></span><b>${esc(myName.toUpperCase())}</b>
       <div class="hchips"><span>${n} ${zap}</span><span>${pts} ${bod}</span><span>skóre ${gf}:${ga}</span></div></div>
     <div class="hbody">${card}<div class="htiles">${tiles}</div>
-      <div class="hcard"><div class="hhd"><span class="hlbl g">Poslední výsledky</span><button data-h="arch">Archiv ›</button></div>${res||'<div class="hempty">Zatím žádné odehrané zápasy.</div>'}</div></div>`;
+      <div class="hcard"><div class="hhd"><span class="hlbl g">Poslední výsledky</span><button data-h="arch">Všechny zápasy ›</button></div>${res||'<div class="hempty">Zatím žádné odehrané zápasy.</div>'}</div></div>`;
   const last=L[0]&&L[0].a.id;
-  const act={cont:()=>hNav('game'),setup:()=>hNav('set'),stats:()=>hNav('stats'),players:()=>hNav('players'),roster:()=>hNav('roster'),arch:()=>hNav('arch'),
-    new:()=>{if(S.events.length)autoSave();newGame();hNav('set');},
+  const act={cont:()=>hNav('game'),setup:()=>hNav('roster'),stats:()=>hNav('stats'),players:()=>hNav('season'),roster:()=>hNav('team'),arch:()=>hNav('arch'),
+    new:()=>{if(S.events.length)autoSave();newGame();hNav('roster');},
     video:()=>{if(own||S.archId||!last)openVideo();else hOpenThen(last,()=>openVideo());},
     rep:()=>{if(own)openReport(S.archId||(S.events.length?'cur':null));else if(last)openReport(last);},
     lrep:()=>{if(!last)return;if(pl)openPlayerReport(PWA.player,last);else openReport(last);},
@@ -2411,13 +2443,25 @@ function renderHome(){
 }
 
 /* ---------- nav ---------- */
+// sekce zápasu: Video a Report otevírají přehrávač / report aktuálního zápasu
+document.querySelectorAll('#nav [data-mv]').forEach(b=>b.onclick=()=>{
+  const pl=document.body.classList.contains('plmode')&&window.PWA&&PWA.player;
+  if(b.dataset.mv==='vid')openVideo();
+  else if(pl)openPlayerReport(PWA.player,S.archId);
+  else openReport(S.archId||(S.events.length?'cur':null));});
+function renderMatchHead(){} // místo pro budoucí hlavičku zápasu
 document.body.dataset.view='game';
+document.body.classList.add('inmatch');
 window.addEventListener('load',()=>{if(!EMB&&!S.clock.running)setTimeout(()=>{if(document.body.dataset.view==='game')hNav('home');},0);});
-document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{
-  document.body.dataset.view=b.dataset.v;
-  document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));
+const MATCHV=['game','roster','stats','players'];
+document.querySelectorAll('#nav button[data-v]').forEach(b=>b.onclick=()=>{
+  document.body.dataset.view=b.dataset.v;const inM=MATCHV.includes(b.dataset.v);document.body.classList.toggle('inmatch',inM);
+  document.querySelectorAll('#nav button[data-v]').forEach(x=>x.classList.toggle('on',x===b||(inM&&x.dataset.v==='arch')));
+  if(b.dataset.v==='team'){rTeam=S.my;renderRoster();}
+  if(b.dataset.v==='season')renderArch();
+  if(inM)renderMatchHead();
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));
-  $('#board').style.display=['roster','set','arch','home'].includes(b.dataset.v)?'none':'';
+  $('#board').style.display=['roster','set','arch','home','season','team'].includes(b.dataset.v)?'none':'';
   if(b.dataset.v==='arch')renderArch();
   if(b.dataset.v==='home')renderHome();
   window.scrollTo(0,0);
@@ -2905,7 +2949,7 @@ async function clInit(){
         else{CL.cloud[id]=d;clPull(id,d);}});
       if(!snap.metadata.fromCache){clPushPending();
         if(!CL.firstOk){CL.firstOk=true;if(CL.canW===false&&!S.events.length&&document.body.dataset.view==='game')document.querySelector('#nav [data-v=arch]').click();}}
-      clStatus();if($('#v-arch').classList.contains('on'))renderArch();
+      clStatus();if($('#v-arch').classList.contains('on')||$('#v-season').classList.contains('on'))renderArch();
     },e=>{clearTimeout(tm);CL.state=e.code==='revoked'?'off':'err';CL.err=e.code||'';clStatus();});
   }catch(e){CL.state='off';clStatus();}
 }
@@ -2913,7 +2957,7 @@ function clQueue(fn){CL.busy++;clStatus();CL.q=CL.q.then(fn).catch(e=>{
     if(e&&e.code==='invalid_argument'){CL.canW=false;}
     else if(e&&e.code==='quota_exceeded')toast('Sdílená databáze je plná – smaž staré zápasy z archivu.');
     else if(e&&e.code==='revoked'){CL.state='off';}
-  }).finally(()=>{CL.busy--;clStatus();if($('#v-arch').classList.contains('on'))renderArch();});return CL.q;}
+  }).finally(()=>{CL.busy--;clStatus();if($('#v-arch').classList.contains('on')||$('#v-season').classList.contains('on'))renderArch();});return CL.q;}
 function clPull(id,meta){
   const loc=ARCH.find(a=>a.id===id);if(loc&&loc.savedAt>=(meta.savedAt||0))return;
   clQueue(async()=>{
@@ -4112,13 +4156,13 @@ function accUI(u){
     <div class="lrow" style="display:flex;gap:8px;margin-top:8px"><button class="btn pri" id="accVer" style="flex:1;margin:0">Hotovo, potvrzeno</button><button class="btn" id="accRe" style="flex:1;margin:0">Poslat e-mail znovu</button></div>`);
     $('#accVer').onclick=async()=>{await u.reload();if(u.emailVerified){await u.getIdToken(true);location.reload();}else toast('E-mail ještě není potvrzený');};
     $('#accRe').onclick=async()=>{try{await u.sendEmailVerification();toast('E-mail odeslán');}catch(e){toast('Zkus to za chvíli');}};
-    document.querySelector('#nav [data-v=set]')&&setTimeout(()=>toast('Potvrď e-mail – viz Nastavení → Účet',null,null,6000),800);}
+    document.querySelector('#nav [data-v=set]')&&setTimeout(()=>toast('Potvrď e-mail – viz Více → Účet',null,null,6000),800);}
   if(u)$('#accOut').onclick=async()=>{const fb=await PWA.fb;await fb.auth().signOut();location.reload();};
   else $('#accIn').onclick=showLogin;
 }
 async function readersUI(u){
-  const box=document.querySelector('#v-arch details.bulk.ownonly .hint');if(!box)return;
-  const sm=document.querySelector('#v-arch details.bulk.ownonly summary');if(sm)sm.textContent='Přístup pro trenéry a hráče';
+  const box=document.querySelector('#clCard details.bulk.ownonly .hint');if(!box)return;
+  const sm=document.querySelector('#clCard details.bulk.ownonly summary');if(sm)sm.textContent='Přístup pro trenéry a hráče';
   if(!u||!PWA.isOwner(u)){box.innerHTML='Přístupy nastavuje správce aplikace.';return;}
   const fb=await PWA.fb,fs=fb.firestore(),col=fs.collection('access');
   let list=[];
