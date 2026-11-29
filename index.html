@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-29 21:21";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-29 21:31";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -825,6 +825,45 @@ body.inmatch nav{padding-top:0}
   nav .mnav button{padding:5px 1px;font-size:9.5px}
   body.inmatch nav .nrow button[data-v=arch].on{border-radius:10px}
 }
+nav .nbrand{display:none}
+/* ===== počítač / velký displej: postranní menu a obsah ve sloupcích ===== */
+@media (min-width:1100px) and (min-height:600px){
+  body{padding:0 0 28px 248px!important}
+  .wrap{max-width:1480px;padding:18px 32px}
+  .brandbar{display:none}
+  nav{top:0;bottom:0;left:0;right:auto;width:248px;box-sizing:border-box;flex-direction:column;justify-content:flex-start;gap:4px;padding:22px 14px;border-top:0;border-right:1px solid var(--line);background:#0d0e11;overflow-y:auto}
+  nav .nbrand{display:flex;align-items:center;gap:10px;padding:0 6px 22px;order:0}
+  nav .nbrand .sbadge{width:46px;height:46px;flex:none}
+  nav .nbrand b{font-family:var(--fc);font-weight:800;font-size:18px;line-height:1.05;letter-spacing:.04em;color:var(--txt)}
+  nav .nrow{display:contents}
+  nav .nrow,nav .mnav{max-width:none!important;margin-left:0!important;margin-right:0!important}
+  nav button{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;padding:11px 12px;font-size:15px;font-weight:600;border-radius:10px;width:100%}
+  nav button svg{width:20px;height:20px;display:block}
+  nav [data-v=home]{order:1}nav [data-v=arch]{order:2}nav .mnav{order:3}nav [data-v=season]{order:4}nav [data-v=team]{order:5}nav [data-v=set]{order:6}
+  nav .mnav{flex-direction:column;border-radius:0 0 12px 12px;margin:-4px 0 6px!important;padding:6px;gap:2px}
+  nav .mnav button{padding:9px 12px 9px 18px;font-size:14px}
+  nav .mnav button svg{width:18px;height:18px}
+  body.inmatch nav .nrow button[data-v=arch].on{border-radius:10px 10px 0 0}
+  /* obsah ve dvou sloupcích */
+  #v-stats.on,#v-set.on,#v-roster.on,#v-arch.on{column-count:2;column-gap:18px}
+  #v-stats.on>*,#v-set.on>*,#v-roster.on>*,#v-arch.on>*{break-inside:avoid}
+  #v-stats>.grid2,#v-stats>#prSendB,#v-stats>.card:has(#tlBox),#v-roster>#rSeg,#v-arch>.embonly{column-span:all}
+  #v-stats>.card:first-of-type,#v-set>.card:first-child,#v-roster>.card:first-of-type,#v-arch>.card:not(.embonly){margin-top:0}
+  #rList{column-count:2;column-gap:18px}#rList>*{break-inside:avoid}
+  /* zápis: akce vlevo, hráči na ledě vpravo */
+  #v-game.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);column-gap:18px;align-items:start}
+  #v-game>#soBox{grid-column:1/-1}
+  #v-game>#pad{grid-column:1;grid-row:2}
+  #v-game>#last{grid-column:1;grid-row:3}
+  #v-game>#ice{grid-column:2;grid-row:2/5;margin-top:12px}
+  #pad .pk{height:72px;font-size:17px}
+  /* Domů: vlevo přehled a dlaždice, vpravo výsledky */
+  #home{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);column-gap:18px;align-items:start}
+  #home .hhero{grid-column:1;margin-top:0}
+  #home .hbody{display:contents}
+  #home .hbody>*{grid-column:1;margin-top:14px}
+  #home .hbody>*:last-child{grid-column:2;grid-row:1/span 3;margin-top:0}
+}
 /* iOS přibližuje obraz při psaní do pole s písmem menším než 16 px */
 @media (pointer:coarse){input,select,textarea{font-size:16px!important}}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -1017,6 +1056,7 @@ body{overflow-x:hidden}
   <button id="repPdf" class="pri">📄 Uložit PDF</button><button id="repPrint">🖨 Tisk</button><button id="repApp" class="embonly">Procházet interaktivně</button></div><div id="repBody"></div></div>
 
 <nav id="nav">
+  <div class="nbrand"><span class="sbadge"></span><b>HC SLAVIA<br>PRAHA</b></div>
   <div class="mnav" id="mnav">
     <button data-v="game" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M10 2h4"/></svg>Zápis</button>
     <button data-v="roster"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M3 12h18"/></svg>Sestava</button>
