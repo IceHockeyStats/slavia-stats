@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-30 02:04";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-30 17:13";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -2966,9 +2966,9 @@ $('#newGame').onclick=e=>{
 
 /* ---------- rozpis zápasů ze svazového systému (stahuje ho GitHub 4× denně do rozpis.json) ---------- */
 const RZKEY='hokej-rozpis',RZURL='https://icehockeystats.github.io/slavia-stats/rozpis.json';
-let RD=(()=>{try{return JSON.parse(localStorage.getItem(RZKEY)||'null')}catch(e){return null}})(),RZt=0,RZall=false;
+let RD=(()=>{try{return JSON.parse(localStorage.getItem(RZKEY)||'null')}catch(e){return null}})()||(EMB&&EMB.rozpis)||null,RZt=0,RZall=false;
 const rzOwn=()=>!document.body.classList.contains('plmode')&&CL.canW!==false&&!EMB;
-function rzLoad(force){if(EMB||(!force&&Date.now()-RZt<6e5))return;RZt=Date.now();
+function rzLoad(force){if(!force&&Date.now()-RZt<6e5)return;RZt=Date.now();
   fetch(RZURL+'?t='+Math.floor(Date.now()/6e4),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{
     if(!d||!Array.isArray(d.matches))return;RD=d;try{localStorage.setItem(RZKEY,JSON.stringify(d))}catch(e){}
     rzSync();rzWatch();renderRozpis();if(document.body.dataset.view==='home')renderHome();}).catch(()=>{});}
@@ -3025,7 +3025,7 @@ function rzRow(m){const us=rzUs(m),sc=rzSc(m),l=rzLinked(m),own=rzOwn(),d=new Da
   return `<div class="rz ${cur?'cur':''} ${sc?'done':''}"><span class="rzd ${!sc&&!rzConf(m)?'unc':''}">${dn}<small>${rzConf(m)?esc(m.time||''):esc(rzTime(m))+' ?'}</small></span>${tlg((c=>c?(c.k==='slavia'?'SLAVIA':LOGO[c.k]):LLOC[rzOpp(m)])(clubOf(rzOpp(m))),'m')}
     <span class="rzo"><b><em>${us==='home'?'vs':'@'}</em> ${esc(shortN(rzOpp(m)))}</b><small>${m.round?m.round+'. kolo':''}${m.venue?' · '+esc(m.venue):''}</small>${sc?'':rzConfBadge(m,1)}${warn}</span>${res}${btn}</div>`;}
 function renderRozpis(){const box=$('#rzCard');if(!box)return;
-  if(!RD||!RD.matches||!RD.matches.length){box.style.display=EMB?'none':'';box.innerHTML=`<h2>Rozpis zápasů</h2><div class="hint">Rozpis se načítá ze svazového systému…</div>`;return;}
+  if(!RD||!RD.matches||!RD.matches.length){box.style.display='';box.innerHTML=`<h2>Rozpis zápasů</h2><div class="hint">Rozpis se načítá ze svazového systému…</div>`;return;}
   box.style.display='';const t=today(),M=RD.matches,up=M.filter(m=>!m.score&&m.date>=t);
   const L=RZall?M:up.slice(0,4);
   const upd=RD.updated?new Date(RD.updated):null;
@@ -4582,7 +4582,7 @@ $('#repPdf').onclick=reportPdf;
 function buildCoachHtml(){
   if(!APP_SRC)return null;
   let arch=ARCH.filter(a=>!isDemo(a.id)&&!isPrep(a));if(!arch.length)arch=ARCH.filter(a=>!isPrep(a));
-  const data={archive:arch,exported:new Date().toISOString(),team:S[S.my].name};
+  const data={archive:arch,exported:new Date().toISOString(),team:S[S.my].name};if(RD)data.rozpis=RD;
   const js=JSON.stringify(data).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
   return {html:APP_SRC.replace('<head>','<head><script id="__emb">window.__EMBED='+js+';<\/script>'),n:arch.length};
 }
