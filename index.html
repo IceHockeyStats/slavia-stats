@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-30 17:29";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-30 17:33";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -1691,7 +1691,8 @@ function toast(msg,undo,lbl,ms){
 const rinkYmax=list=>{const m=Math.max(0,...list.map(p=>+p.y||0));return m<=75?75:m<=106?106:200;};
 function rinkSvg(marks,pick,ym){
   ym=ym||rinkYmax(marks);
-  const mk=m=>{const c=m.c;
+  // světlá barva týmu (např. bílé dresy) by na ledě nebyla vidět → tmavá náhrada
+  const mk=m=>{const c=ctx(m.c)==='#fff'?m.c:'#27303f';
     if(m.kind==='goal')return `<circle cx="${m.x}" cy="${m.y}" r="2.1" fill="${c}" stroke="#fff" stroke-width=".6"/>`;
     if(m.kind==='block')return `<path d="M${m.x} ${m.y-1.9}L${m.x+1.8} ${m.y+1.2}L${m.x-1.8} ${m.y+1.2}Z" fill="none" stroke="${c}" stroke-width=".8" stroke-linejoin="round"/>`;
     if(m.kind==='miss')return `<g stroke="${c}" stroke-width=".8" stroke-linecap="round"><path d="M${m.x-1.4} ${m.y-1.4}l2.8 2.8M${m.x+1.4} ${m.y-1.4}l-2.8 2.8"/></g>`;
