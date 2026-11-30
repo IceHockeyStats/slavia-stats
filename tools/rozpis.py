@@ -51,7 +51,7 @@ def main():
         if sc:
             m['score'] = [int(sc.group(1)), int(sc.group(2))]
             if sc.group(3): m['dec'] = 'so' if sc.group(3).lower() == 'sn' else 'ot'
-        elif r['stav'] and r['stav'] != 'Připraveno': m['state'] = r['stav']
+        elif r['stav']: m['st'] = r['stav']  # Nový / Návrh / K rozhodnutí / Připraveno / Zrušeno …
         if r['akce']: m['note'] = r['akce']
         o = old.get(r['id']) or {}
         if o.get('venue'): m['venue'] = o['venue']
