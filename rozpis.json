@@ -382,6 +382,7 @@
    "no": "3212",
    "home": "HC Slavia Praha",
    "away": "HC RT TORAX PORUBA 2011",
+   "st": "Připraveno",
    "venue": "Praha, Zimní stadion Eden"
   },
   {
@@ -392,6 +393,7 @@
    "no": "3219",
    "home": "HC Slavia Praha",
    "away": "HC KOMETA BRNO",
+   "st": "Připraveno",
    "venue": "Praha, Zimní stadion Eden"
   },
   {
@@ -402,6 +404,7 @@
    "no": "3225",
    "home": "Bílí Tygři Liberec",
    "away": "HC Slavia Praha",
+   "st": "Připraveno",
    "venue": "Liberec, Home Credit Arena"
   },
   {
@@ -412,6 +415,7 @@
    "no": "3233",
    "home": "BK Mladá Boleslav",
    "away": "HC Slavia Praha",
+   "st": "Připraveno",
    "venue": "Mladá Boleslav, ŠKOENERGO Aréna"
   },
   {
@@ -422,6 +426,7 @@
    "no": "3243",
    "home": "BYD Energie Karlovy Vary",
    "away": "HC Slavia Praha",
+   "st": "Připraveno",
    "venue": "Karlovy Vary, Mattoni Arena, tréninková plocha"
   },
   {
@@ -432,7 +437,7 @@
    "no": "3254",
    "home": "HC Slavia Praha",
    "away": "BK Mladá Boleslav",
-   "state": "Nový",
+   "st": "Nový",
    "venue": "Praha, Zimní stadion Eden"
   },
   {
@@ -443,7 +448,7 @@
    "no": "3260",
    "home": "HC KOMETA BRNO",
    "away": "HC Slavia Praha",
-   "state": "Nový",
+   "st": "Nový",
    "venue": "Brno, Winning Group Arena"
   },
   {
@@ -454,7 +459,7 @@
    "no": "3269",
    "home": "HC Slavia Praha",
    "away": "BANES Motor České Budějovice",
-   "state": "Nový",
+   "st": "Nový",
    "venue": "Praha, Zimní stadion Eden"
   },
   {
@@ -465,7 +470,7 @@
    "no": "3277",
    "home": "HC ŠKODA PLZEŇ",
    "away": "HC Slavia Praha",
-   "state": "Nový",
+   "st": "Nový",
    "venue": "Plzeň, LOGSPEED CZ Aréna"
   },
   {
@@ -476,7 +481,7 @@
    "no": "3284",
    "home": "HC Slavia Praha",
    "away": "HC VÍTKOVICE RIDERA",
-   "state": "Nový",
+   "st": "Nový",
    "venue": "Praha, Zimní stadion Eden"
   },
   {
@@ -487,7 +492,7 @@
    "no": "3294",
    "home": "Bílí Tygři Liberec",
    "away": "HC Slavia Praha",
-   "state": "Nový",
+   "st": "Nový",
    "venue": "Liberec, Home Credit Arena"
   },
   {
@@ -498,7 +503,7 @@
    "no": "3299",
    "home": "HC Slavia Praha",
    "away": "HC Dukla Jihlava",
-   "state": "Nový",
+   "st": "Nový",
    "venue": "Praha, Zimní stadion Eden"
   },
   {
@@ -509,7 +514,7 @@
    "no": "3311",
    "home": "HC Sparta Praha",
    "away": "HC Slavia Praha",
-   "state": "Nový",
+   "st": "Nový",
    "venue": "Praha - Holešovice, Sportovní hala Fortuna"
   },
   {
@@ -520,7 +525,7 @@
    "no": "3314",
    "home": "HC Slavia Praha",
    "away": "HC RT TORAX PORUBA 2011",
-   "state": "Nový",
+   "st": "Nový",
    "venue": "Praha, Zimní stadion Eden"
   },
   {
@@ -531,7 +536,7 @@
    "no": "3328",
    "home": "Mountfield HK, a.s.",
    "away": "HC Slavia Praha",
-   "state": "Nový",
+   "st": "Nový",
    "venue": "Hradec Králové, ČPP ARÉNA"
   },
   {
@@ -542,7 +547,7 @@
    "no": "3329",
    "home": "Rytíři Kladno",
    "away": "HC Slavia Praha",
-   "state": "Nový",
+   "st": "Nový",
    "venue": "Kladno, ČEZ STADION Kladno"
   },
   {
@@ -553,7 +558,7 @@
    "no": "3344",
    "home": "HC Slavia Praha",
    "away": "HC Litvínov",
-   "state": "Nový",
+   "st": "Nový",
    "venue": "Praha, Zimní stadion Eden"
   },
   {
@@ -564,6 +569,7 @@
    "no": "3346",
    "home": "HC Oceláři Třinec",
    "away": "HC Slavia Praha",
+   "st": "Připraveno",
    "venue": "Třinec, CCM Arena"
   },
   {
@@ -574,9 +580,9 @@
    "no": "3359",
    "home": "HC Slavia Praha",
    "away": "HC DYNAMO PARDUBICE",
-   "state": "Nový",
+   "st": "Nový",
    "venue": "Praha, Zimní stadion Eden"
   }
  ],
- "updated": "2026-11-29T22:03:03Z"
+ "updated": "2026-11-30T01:03:05Z"
 }
