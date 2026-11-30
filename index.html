@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-30 01:03";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-30 01:05";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -288,6 +288,8 @@ html:not(.pwa) body.ro:not(.emb) #nav [data-v=set]{display:none!important}
 .lvag button{padding:11px 8px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);font-weight:600;text-align:left}
 body.plmode #nav [data-v=log]{display:none!important}
 @media (min-width:1100px) and (min-height:600px){.lgv{max-width:900px}}
+
+html:has(body.lockscroll),body.lockscroll{overflow:hidden;overscroll-behavior:none;height:100%}
 </style>
 <style>
 :root{--fc:"Roboto Condensed","Arial Narrow",sans-serif;
@@ -2701,6 +2703,7 @@ function renderAll(skipSettings){
   if(document.body.dataset.view==='home')renderHome();
   if(document.body.dataset.view==='log')renderLogV(R.str);
   renderSide();
+  if(document.body.dataset.view==='game')setTimeout(scrollLock,0);
 }
 
 /* ---------- boční panel na počítači: aktuální zápas, poslední zápasy, stav ---------- */
@@ -2817,8 +2820,22 @@ document.querySelectorAll('#nav button[data-v]').forEach(b=>b.onclick=()=>{
   if(b.dataset.v==='home')renderHome();
   if(b.dataset.v==='log')renderLogV();
   window.scrollTo(0,0);
+  setTimeout(scrollLock,30);
 });
 
+
+/* ---------- zápis na mobilu: když se vše vejde, obrazovka se neposouvá ---------- */
+function scrollLock(){const w=document.querySelector('.wrap'),n=$('#nav');if(!w||!n)return;
+  const on=document.body.dataset.view==='game'&&innerWidth<1100;
+  let lock=false;
+  if(on){document.body.classList.remove('lockscroll');const wb=w.getBoundingClientRect().bottom+scrollY,nt=innerHeight-n.getBoundingClientRect().height;lock=wb<=nt+6;}
+  document.body.classList.toggle('lockscroll',lock);if(lock&&scrollY)window.scrollTo(0,0);}
+document.addEventListener('touchmove',e=>{if(!document.body.classList.contains('lockscroll'))return;
+  if(e.target.closest&&e.target.closest('#ov,select,input,textarea'))return;
+  for(let el=e.target;el&&el!==document.body;el=el.parentElement){const cs=getComputedStyle(el);
+    if((/(auto|scroll)/.test(cs.overflowX)&&el.scrollWidth>el.clientWidth+1)||(/(auto|scroll)/.test(cs.overflowY)&&el.scrollHeight>el.clientHeight+1))return;}
+  if(e.cancelable)e.preventDefault();},{passive:false});
+addEventListener('resize',()=>setTimeout(scrollLock,50));addEventListener('orientationchange',()=>setTimeout(scrollLock,300));
 /* ---------- export ---------- */
 function csvCell(v){v=String(v??'');return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
 function buildCsv(){
