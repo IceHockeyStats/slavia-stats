@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-30 17:13";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-30 17:21";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -4647,6 +4647,7 @@ const css=document.createElement('style');css.textContent=`
 #login input{width:100%;padding:12px;border-radius:10px;border:1px solid #2a2d35;background:#16181d;color:#fff;font-size:16px;box-sizing:border-box}
 #login .btn{margin:0}#login .lerr{color:#ff7b7f;font-size:13px;min-height:18px}
 #login .lrow{display:flex;gap:8px}#login .lrow .btn{flex:1}
+#login .lgi{font-size:44px;line-height:1;margin-bottom:4px}
 #login .lsk{background:none;border:0;color:#9aa0ab;font-size:13px;text-decoration:underline;margin-top:6px}
 .acc{display:flex;align-items:center;gap:10px}.acc b{word-break:break-all}.acc .btn{width:auto;margin:0;padding:8px 12px}
 .rdl{display:flex;flex-direction:column;gap:6px;margin:8px 0}.rdl span{display:flex;justify-content:space-between;align-items:center;background:#16181d;border-radius:9px;padding:8px 10px;font-size:14px}
@@ -4673,7 +4674,7 @@ function showLogin(){
   const em=()=>$('#lEm').value.trim(),pw=()=>$('#lPw').value,err=t=>$('#lErr').textContent=t||'';
   const run=async fn=>{err('');try{const fb=await PWA.fb;if(!fb){err('Nepodařilo se připojit – zkontroluj internet.');return;}await fn(fb.auth());}catch(e){err(ERR[e.code]||('Chyba: '+(e.code||e.message)));}};
   $('#lIn').onclick=()=>run(async a=>{await a.signInWithEmailAndPassword(em(),pw());location.reload();});
-  $('#lUp').onclick=()=>run(async a=>{const c=await a.createUserWithEmailAndPassword(em(),pw());try{await c.user.sendEmailVerification();}catch(e){}location.reload();});
+  $('#lUp').onclick=()=>run(async a=>{if(!em()||!pw()){err('Vyplň e-mail a heslo.');return;}const c=await a.createUserWithEmailAndPassword(em(),pw());try{await c.user.sendEmailVerification();}catch(e){}try{sessionStorage.setItem('pwa-new','1');}catch(e){}location.reload();});
   $('#lFg').onclick=()=>run(async a=>{if(!em()){err('Vyplň e-mail.');return;}await a.sendPasswordResetEmail(em());err('');toast('Odkaz na nové heslo je v e-mailu');});
   $('#lPw').onkeydown=e=>{if(e.key==='Enter')$('#lIn').click();};
   $('#lSk').onclick=()=>{try{sessionStorage.setItem('pwa-skip','1');}catch(e){}el.remove();};
@@ -4688,8 +4689,7 @@ function accUI(u){
   if(u&&!u.emailVerified){c.insertAdjacentHTML('beforeend',`<div class="hint" style="margin-top:10px;color:#f5a524">⚠ E-mail zatím není potvrzený. Klikni na odkaz v e-mailu (zkontroluj i spam), pak tady klepni na <b>Hotovo</b>. Do té doby se nic nesdílí.</div>
     <div class="lrow" style="display:flex;gap:8px;margin-top:8px"><button class="btn pri" id="accVer" style="flex:1;margin:0">Hotovo, potvrzeno</button><button class="btn" id="accRe" style="flex:1;margin:0">Poslat e-mail znovu</button></div>`);
     $('#accVer').onclick=async()=>{await u.reload();if(u.emailVerified){await u.getIdToken(true);location.reload();}else toast('E-mail ještě není potvrzený');};
-    $('#accRe').onclick=async()=>{try{await u.sendEmailVerification();toast('E-mail odeslán');}catch(e){toast('Zkus to za chvíli');}};
-    document.querySelector('#nav [data-v=set]')&&setTimeout(()=>toast('Potvrď e-mail – viz Více → Účet',null,null,6000),800);}
+    $('#accRe').onclick=async()=>{try{await u.sendEmailVerification();toast('E-mail odeslán');}catch(e){toast('Zkus to za chvíli');}};}
   if(u)$('#accOut').onclick=async()=>{const fb=await PWA.fb;await fb.auth().signOut();location.reload();};
   else $('#accIn').onclick=showLogin;
 }
@@ -4754,6 +4754,39 @@ async function playerMode(u){
   const go=()=>{if(!ARCH.length){setTimeout(go,800);return;}document.querySelector('#nav [data-v=home]').click();};
   setTimeout(go,600);
 }
+
+// po přihlášení: dokud není potvrzený e-mail nebo přidělený přístup, ukáže se jen tahle obrazovka
+async function accessGate(u){
+  if(!u||PWA.isOwner(u))return;await PWA.role;
+  if(PWA.acc==='coach'||PWA.acc==='player'||PWA.player||(PWA.acc&&!['unverified','none','denied'].includes(PWA.acc)))return;
+  const st=u.emailVerified?(PWA.acc||'none'):'unverified';
+  let fresh=false;try{fresh=sessionStorage.getItem('pwa-new')==='1';sessionStorage.removeItem('pwa-new');}catch(e){}
+  const el=document.createElement('div');el.id='login';
+  const out=`<button class="lsk" id="gOut">Odhlásit se</button>`;
+  const T={
+    unverified:`<div class="lgi">✉️</div><h1>${fresh?'Účet je vytvořený – teď potvrď e-mail':'Potvrď svůj e-mail'}</h1>
+      <p>Na adresu <b style="color:#fff">${esc(u.email)}</b> jsme poslali odkaz pro potvrzení. Otevři e-mail (zkontroluj i spam a hromadnou poštu), klikni na odkaz a pak se sem vrať.</p>
+      <div class="lerr" id="gErr"></div>
+      <button class="btn pri" id="gVer">Hotovo, e-mail jsem potvrdil</button>
+      <button class="btn" id="gRe">Poslat e-mail znovu</button>${out}`,
+    none:`<div class="lgi">⏳</div><h1>E-mail je potvrzený – čekáš na schválení</h1>
+      <p>Správce aplikace teď uvidí tvou registraci (<b style="color:#fff">${esc(u.email)}</b>) a přidělí ti přístup jako trenérovi nebo hráči. Pak se ti tu zobrazí zápasy.</p>
+      <div class="lerr" id="gErr"></div>
+      <button class="btn pri" id="gChk">Zkontrolovat přístup</button>${out}`,
+    denied:(()=>{const w=PWA.whyDenied();return `<div class="lgi">${w[0]}</div><h1>${w[1]}</h1><p>${w[2]}</p><div class="lerr" id="gErr"></div><button class="btn pri" id="gChk">Zkusit znovu</button>${out}`;})()};
+  el.innerHTML=`<div class="lbox">${T[st]||T.none}</div>`;document.body.appendChild(el);
+  const err=t=>{const e=$('#gErr');if(e)e.textContent=t||'';};
+  const fb=await PWA.fb;
+  $('#gOut').onclick=async()=>{await fb.auth().signOut();location.reload();};
+  const chk=async quiet=>{try{await u.reload();if(!u.emailVerified){if(!quiet)err('E-mail ještě není potvrzený – klikni na odkaz v e-mailu.');return;}
+      await u.getIdToken(true);location.reload();}catch(e){if(!quiet)err('Nepodařilo se ověřit – zkontroluj internet.');}};
+  if($('#gVer')){$('#gVer').onclick=()=>chk(false);
+    $('#gRe').onclick=async()=>{try{await u.sendEmailVerification();err('');toast('E-mail odeslán – zkontroluj schránku i spam');}catch(e){err('E-mail jde poslat jen jednou za chvíli – zkus to za minutu.');}};
+    // sám pozná potvrzení, když se uživatel vrátí z e-mailu
+    const t=setInterval(()=>{if(!document.body.contains(el)){clearInterval(t);return;}chk(true);},6000);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden&&document.body.contains(el))chk(true);});}
+  if($('#gChk'))$('#gChk').onclick=()=>{err('');location.reload();};
+}
 // import zápasů ze souboru pro trenéra (.html) nebo zálohy (.json)
 function importUI(){
   const demo=$('#demoBtn');if(!demo||$('#impBtn'))return;
@@ -4780,7 +4813,7 @@ function importUI(){
 (async()=>{
   importUI();
   const fb=await PWA.fb,u=fb?await PWA.user:null;
-  accUI(u);readersUI(u);emailsSync(u);playerMode(u);regPing(u);
+  accUI(u);readersUI(u);emailsSync(u);playerMode(u);regPing(u);accessGate(u);
   let skip=false;try{skip=sessionStorage.getItem('pwa-skip')==='1';}catch(e){}
   if(fb&&!u&&!skip)showLogin();
 })();
