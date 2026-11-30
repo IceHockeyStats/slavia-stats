@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-30 01:18";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-30 02:04";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -309,6 +309,11 @@ html:has(body.lockscroll),body.lockscroll{overflow:hidden;overscroll-behavior:no
 .actlg{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-bottom:6px;font-size:14px}
 .actlg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;box-shadow:0 0 0 1px #ffffff30}
 .actlg small{margin-left:auto;color:var(--mut)}
+
+.rzok{display:inline-block;font-size:11px;font-weight:600;color:#7fe0b4;margin-top:2px}
+.rzpend{display:inline-block;font-size:11px;font-weight:600;color:#ffcf80;margin-top:2px}
+.rzo .rzok,.rzo .rzpend,.hnx .rzok,.hnx .rzpend{display:block}
+.rzd.unc small{color:#ffcf80}
 </style>
 <style>
 :root{--fc:"Roboto Condensed","Arial Narrow",sans-serif;
@@ -2844,7 +2849,7 @@ function renderHome(){
   const nx=rzNext();let nxc='';
   if(nx){const l=rzLinked(nx),d=new Date(nx.date+'T12:00'),cur=l&&S.archId===l.id||S.sched===nx.id;
     if(!(cur&&own&&S.events.length))nxc=`<div class="hcard hnext"><div class="hlbl g">Příští zápas</div><div class="hnx">${tlg((c=>c?LOGO[c.k]:null)(clubOf(rzOpp(nx))),'xl')}<div class="t"><div class="n"><em>${rzUs(nx)==='home'?'vs':'@'}</em> ${esc(shortN(rzOpp(nx)))}</div>
-      <small>${['neděle','pondělí','úterý','středa','čtvrtek','pátek','sobota'][d.getDay()]} ${d.getDate()}. ${d.getMonth()+1}. · ${esc(nx.time||'')}${nx.round?' · '+nx.round+'. kolo':''}${nx.venue?' · '+esc(nx.venue):''}</small></div>
+      <small>${['neděle','pondělí','úterý','středa','čtvrtek','pátek','sobota'][d.getDay()]} ${d.getDate()}. ${d.getMonth()+1}. · ${rzConf(nx)?esc(nx.time||''):esc(rzTime(nx))+' ?'}${nx.round?' · '+nx.round+'. kolo':''}${nx.venue?' · '+esc(nx.venue):''}</small>${rzConfBadge(nx)}</div>
       ${own?`<button class="hbtn${l||cur?' s':''}" data-nx="1">${l||cur?'Otevřít':'Připravit'}</button>`:''}</div></div>`;}
   el.innerHTML=`<div class="hhero"><span class="sbadge"></span><b>${esc(myName.toUpperCase())}</b>
       <div class="hchips"><span>${n} ${zap}</span><span>${pts} ${bod}</span><span>skóre ${gf}:${ga}</span></div></div>
@@ -2966,10 +2971,24 @@ const rzOwn=()=>!document.body.classList.contains('plmode')&&CL.canW!==false&&!E
 function rzLoad(force){if(EMB||(!force&&Date.now()-RZt<6e5))return;RZt=Date.now();
   fetch(RZURL+'?t='+Math.floor(Date.now()/6e4),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{
     if(!d||!Array.isArray(d.matches))return;RD=d;try{localStorage.setItem(RZKEY,JSON.stringify(d))}catch(e){}
-    rzSync();renderRozpis();if(document.body.dataset.view==='home')renderHome();}).catch(()=>{});}
+    rzSync();rzWatch();renderRozpis();if(document.body.dataset.view==='home')renderHome();}).catch(()=>{});}
 const rzUs=m=>/slavia/i.test(m.home)?'home':'away';
 const rzOpp=m=>rzUs(m)==='home'?m.away:m.home;
-const rzNote=m=>`${m.round?m.round+'. kolo · ':''}${m.time||''}${m.venue?' · '+m.venue:''}`;
+const rzSt=m=>m.st||m.state||'';
+// potvrzený termín: svaz má zápas ve stavu Připraveno (nebo už je odehraný); Nový/Návrh/K rozhodnutí = termín ještě není jistý
+const rzConf=m=>!!m.score||rzSt(m)==='Připraveno'||(!rzSt(m)&&!/\d\s*-\s*\d/.test(m.time||''));
+const rzPend=m=>!m.score&&['Nový','Návrh','K rozhodnutí'].includes(rzSt(m));
+const rzPendL=m=>({'Nový':'termín zatím nepotvrzen','Návrh':'navržený termín, čeká na potvrzení','K rozhodnutí':'termín čeká na rozhodnutí svazu'})[rzSt(m)]||'termín zatím nepotvrzen';
+const rzTime=m=>String(m.time||'').replace(/\s*-\s*/,'–');
+const rzNote=m=>`${m.round?m.round+'. kolo · ':''}${rzConf(m)?m.time||'':'čas nepotvrzen ('+rzTime(m)+')'}${m.venue?' · '+m.venue:''}`;
+function rzConfBadge(m,short){if(!m||m.score)return '';return rzConf(m)?`<span class="rzok" title="Termín i čas potvrzené svazem">✓ ${short?'potvrzeno':'termín potvrzen'}</span>`:rzPend(m)?`<span class="rzpend" title="${rzPendL(m)}">⏳ ${short?'nepotvrzeno':rzPendL(m)}</span>`:'';}
+// upozornění, když svaz potvrdí termín nebo změní čas
+function rzWatch(){if(!RD)return;let old={};try{old=JSON.parse(localStorage.getItem('hokej-rozpis-st')||'{}')}catch(e){}
+  const now={},msg=[];RD.matches.filter(m=>!m.score).forEach(m=>{now[m.id]=(rzConf(m)?'C':'P')+'|'+m.date+'|'+m.time;const o=old[m.id];if(!o)return;
+    const [oc,od,ot]=o.split('|'),d=new Date(m.date+'T12:00'),lbl=`${rzUs(m)==='home'?'vs':'@'} ${shortN(rzOpp(m))} ${d.getDate()}. ${d.getMonth()+1}.`;
+    if(oc==='P'&&rzConf(m))msg.push(`✓ Potvrzen termín: ${lbl} v ${m.time}`);else if(od!==m.date||ot!==m.time)msg.push(`Změna termínu: ${lbl} ${rzConf(m)?m.time:rzTime(m)}`);});
+  try{localStorage.setItem('hokej-rozpis-st',JSON.stringify(now))}catch(e){}
+  if(msg.length&&Object.keys(old).length)toast(msg.slice(0,2).join(' · ')+(msg.length>2?` (+${msg.length-2})`:''));}
 const rzSc=m=>m.score?(rzUs(m)==='home'?m.score:[m.score[1],m.score[0]]):null;
 function rzFor(a){if(!RD||!a||!a.state)return null;const st=a.state;
   if(st.sched)return RD.matches.find(m=>m.id===st.sched)||null;
@@ -3000,11 +3019,11 @@ function rzRow(m){const us=rzUs(m),sc=rzSc(m),l=rzLinked(m),own=rzOwn(),d=new Da
   let res='',warn='';
   if(sc){const w=sc[0]>sc[1],cls=w?(m.dec?'O':'W'):(m.dec?'O':'L');res=`<span class="rzs ${cls}">${sc[0]}:${sc[1]}${m.dec==='so'?' sn':m.dec==='ot'?' p':''}</span>`;
     if(l&&!isPrep(l)){const i=matchInfo(l.state);if(i.gf!==sc[0]||i.ga!==sc[1])warn=`<small class="rzw">⚠ v aplikaci ${i.gf}:${i.ga}</small>`;}}
-  else if(m.state&&!/^(Připraveno|Nový)$/.test(m.state))res=`<span class="rzs X">${esc(m.state)}</span>`;
+  else if(rzSt(m)&&!/^(Připraveno|Nový|Návrh|K rozhodnutí)$/.test(rzSt(m)))res=`<span class="rzs X">${esc(rzSt(m))}</span>`;
   const btn=l?`<button data-rz="${m.id}">${isPrep(l)?(own?'Připraveno':'Otevřít'):'Otevřít'}</button>`:(own&&!sc?`<button class="p" data-rz="${m.id}">Připravit</button>`:'');
   const cur=S.sched===m.id||(l&&S.archId===l.id);
-  return `<div class="rz ${cur?'cur':''} ${sc?'done':''}"><span class="rzd">${dn}<small>${esc(m.time||'')}</small></span>${tlg((c=>c?(c.k==='slavia'?'SLAVIA':LOGO[c.k]):LLOC[rzOpp(m)])(clubOf(rzOpp(m))),'m')}
-    <span class="rzo"><b><em>${us==='home'?'vs':'@'}</em> ${esc(shortN(rzOpp(m)))}</b><small>${m.round?m.round+'. kolo':''}${m.venue?' · '+esc(m.venue):''}</small>${warn}</span>${res}${btn}</div>`;}
+  return `<div class="rz ${cur?'cur':''} ${sc?'done':''}"><span class="rzd ${!sc&&!rzConf(m)?'unc':''}">${dn}<small>${rzConf(m)?esc(m.time||''):esc(rzTime(m))+' ?'}</small></span>${tlg((c=>c?(c.k==='slavia'?'SLAVIA':LOGO[c.k]):LLOC[rzOpp(m)])(clubOf(rzOpp(m))),'m')}
+    <span class="rzo"><b><em>${us==='home'?'vs':'@'}</em> ${esc(shortN(rzOpp(m)))}</b><small>${m.round?m.round+'. kolo':''}${m.venue?' · '+esc(m.venue):''}</small>${sc?'':rzConfBadge(m,1)}${warn}</span>${res}${btn}</div>`;}
 function renderRozpis(){const box=$('#rzCard');if(!box)return;
   if(!RD||!RD.matches||!RD.matches.length){box.style.display=EMB?'none':'';box.innerHTML=`<h2>Rozpis zápasů</h2><div class="hint">Rozpis se načítá ze svazového systému…</div>`;return;}
   box.style.display='';const t=today(),M=RD.matches,up=M.filter(m=>!m.score&&m.date>=t);
@@ -3121,7 +3140,7 @@ function renderArch(){
   $('#archList').innerHTML=fl.length?fl.map(({a,i})=>{const pr=isPrep(a),my=a.state.my||'home',oN=a.state[my==='home'?'away':'home'].name;
     const rm=!pr&&rzFor(a),rs=rm&&rzSc(rm),sc=pr?'':`<span class="asc">${i.gf}:${i.ga}${i.so?' sn':i.ot?' p':''}</span>${rs&&(rs[0]!==i.gf||rs[1]!==i.ga)?`<span class="rzw"> ⚠ svaz ${rs[0]}:${rs[1]}</span>`:''} · `;
     return `<div class="ai ${a.id===S.archId?'cur':''} ${pr?'prep':''}"><span class="res ${pr?'PR':i.res}">${pr?'⏳':i.resL}</span>
-    ${tlgT(a.state,other(my),'m')}<div class="tx"><b><span class="avs">${my==='home'?'vs':'@'}</span> ${esc(shortN(oN||'Soupeř'))}</b><small>${isPrep(a)?'<b class="prb">připravený</b> · ':''}${sc}${my==='home'?'doma':'venku'} · ${fmtDate(a.date)}${a.note?' · '+esc(a.note):''}${a.id===S.archId?' · otevřený':''}${CL.state==='ok'?(inCloud(a)?'<span class="cbadge ok">· ☁ sdíleno</span>':isDemo(a.id)?'<span class="cbadge">· jen v zařízení</span>':CL.canW===false?'':'<span class="cbadge">· čeká na nahrání</span>'):''}</small></div>
+    ${tlgT(a.state,other(my),'m')}<div class="tx"><b><span class="avs">${my==='home'?'vs':'@'}</span> ${esc(shortN(oN||'Soupeř'))}</b><small>${isPrep(a)?'<b class="prb">připravený</b> '+rzConfBadge(rzFor(a),1)+' · ':''}${sc}${my==='home'?'doma':'venku'} · ${fmtDate(a.date)}${a.note?' · '+esc(a.note):''}${a.id===S.archId?' · otevřený':''}${CL.state==='ok'?(inCloud(a)?'<span class="cbadge ok">· ☁ sdíleno</span>':isDemo(a.id)?'<span class="cbadge">· jen v zařízení</span>':CL.canW===false?'':'<span class="cbadge">· čeká na nahrání</span>'):''}</small></div>
     <div class="bt">${!pr&&window.PWA&&PWA.player?`<button data-aprep="${a.id}" title="Můj report">📄</button>`:''}${pr?'':`<button data-avid="${a.id}" title="Video">🎬</button>`}<button data-open="${a.id}">${pr?'Hrát':'Otevřít'}</button><button data-adel="${a.id}">✕</button></div></div>`;}).join('')
     :`<div class="empty">${aq?'Žádný zápas neodpovídá hledání.':'Zatím žádné uložené zápasy.'}</div>`;
   document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openMatch(b.dataset.open));
