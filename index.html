@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-30 01:13";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-11-30 01:18";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -2377,11 +2377,11 @@ function renderTimeline(){
   if(!S.logV||!(S.shiftLog[t]||[]).length){box.innerHTML='<div class="empty">Časová osa se ukáže u zápasů se záznamem střídání (zapsaných od nové verze).</div>';return;}
   const pers=[1,2,3,4].filter(p=>(S.shiftLog[t]||[]).some(x=>x.per===p)||S.events.some(e=>e.per===p));
   if(!pers.includes(tlPer))tlPer=pers.includes(S.period)?S.period:pers[0];
-  const per=tlPer,len=perLen(per),sc=.5,W=Math.round(len*sc),rows=tlOrder(t),RH=16,TOP=44,H=TOP+rows.length*RH+4,c=S[t].color,o=other(t);
+  const per=tlPer,len=perLen(per),sc=Math.max(.5,((box.clientWidth||0)-96)/len),W=Math.round(len*sc),rows=tlOrder(t),RH=16,TOP=44,H=TOP+rows.length*RH+4,c=S[t].color,o=other(t);
   const x=v=>(v*sc).toFixed(1),sh=shiftsOf(t,per);
   const{pens}=sim(),L0=S.periodLen*60,P0=per<=3?(per-1)*L0:3*L0;
   let g='';
-  for(let m=0;m<=len/60;m++)g+=`<line x1="${x(m*60)}" x2="${x(m*60)}" y1="12" y2="${H}" stroke="#ffffff${m%5?'0a':'22'}"/>`+(m%5===0?`<text x="${x(m*60)+2}" y="9" font-size="9" fill="#9ba1ad" font-family="Inter,sans-serif">${m}:00</text>`:'');
+  for(let m=0;m<=len/60;m++)g+=`<line x1="${x(m*60)}" x2="${x(m*60)}" y1="12" y2="${H}" stroke="#ffffff${m%5?'0a':'22'}"/>`+(m%5===0||sc>=1.4?`<text x="${x(m*60)+2}" y="9" font-size="9" fill="#9ba1ad" font-family="Inter,sans-serif">${m}:00</text>`:'');
   pens.forEach(r=>{const a=Math.max(r.start,P0)-P0,b=Math.min(r.end,P0+len)-P0;if(b<=a)return;
     g+=`<rect x="${x(a)}" y="14" width="${x(b-a)}" height="${H-14}" fill="${r.t===t?'#d7141a':'#30c48d'}" opacity=".13"/>`;});
   rows.forEach((n,i)=>{const y=TOP+i*RH;if(i%2)g+=`<rect x="0" y="${y}" width="${W}" height="${RH}" fill="#ffffff06"/>`;
@@ -2886,7 +2886,7 @@ document.querySelectorAll('#nav button[data-v]').forEach(b=>b.onclick=()=>{
   if(b.dataset.v==='arch')renderArch();
   if(b.dataset.v==='home')renderHome();
   if(b.dataset.v==='log')renderLogV();
-  if(b.dataset.v==='stats')setTimeout(()=>{try{renderAct()}catch(e){}},0);
+  if(b.dataset.v==='stats')setTimeout(()=>{try{renderAct();renderTimeline();}catch(e){}},0);
   window.scrollTo(0,0);
   setTimeout(scrollLock,30);
 });
@@ -2903,7 +2903,7 @@ document.addEventListener('touchmove',e=>{if(!document.body.classList.contains('
   for(let el=e.target;el&&el!==document.body;el=el.parentElement){const cs=getComputedStyle(el);
     if((/(auto|scroll)/.test(cs.overflowX)&&el.scrollWidth>el.clientWidth+1)||(/(auto|scroll)/.test(cs.overflowY)&&el.scrollHeight>el.clientHeight+1))return;}
   if(e.cancelable)e.preventDefault();},{passive:false});
-addEventListener('resize',()=>setTimeout(scrollLock,50));addEventListener('orientationchange',()=>setTimeout(scrollLock,300));
+addEventListener('resize',()=>setTimeout(()=>{scrollLock();if(document.body.dataset.view==='stats'){clearTimeout(window._rsT);window._rsT=setTimeout(()=>{try{renderAct();const sl=$('.tlsc');renderTimeline();}catch(e){}},150);}},50));addEventListener('orientationchange',()=>setTimeout(scrollLock,300));
 /* ---------- export ---------- */
 function csvCell(v){v=String(v??'');return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
 function buildCsv(){
