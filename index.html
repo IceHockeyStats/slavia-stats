@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-12-01 22:18";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-12-02 09:08";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -3054,6 +3054,21 @@ let ARCH=EMB?EMB.archive:(()=>{try{return JSON.parse(localStorage.getItem(AKEY)|
   if(a&&fix(a.state)){a.savedAt=Date.now();ch=true;}
   if(S.archId===MID&&fix(S)){ch=true;}
   if(ch){try{saveArch();save();}catch(e){}window.__fixVo1=1;}}();
+/* oprava: Pardubice 28. 11., gól na 2:2 – +/- se při úpravě střídání přepočítalo na pětku Slížek–Egart–Filip–Fajnor–Vrzal,
+   správně byla na ledě pětka Aschenbrenner–Šindelář–Novák–Stasiuk–Skorokhod (střídání kliknuté o 0,6 s dřív) */
+!function(){if(EMB)return;const MID='m1795880707219',J=x=>JSON.stringify([...(x||[])].sort());
+  const WRONG=J(['15','74','11','20','16']),RIGHT=['24','19','17','8','25'];
+  const fix=st=>{if(!st||st.fixPm1)return false;let n=0;
+    const e=(st.events||[]).find(x=>x.id===1142&&x.type==='goal'&&x.per===3&&x.time===374);
+    if(e&&e.ice&&J(e.ice.away)===WRONG){e.ice.away=[...RIGHT];(e.iceM||(e.iceM={})).away=1;e.tt=374.05;n++;
+      // posun střídání tak, aby sedělo i s gólem (výměna pětek v 6:14 místo 6:13,4)
+      (st.shiftLog&&st.shiftLog.away||[]).forEach(x=>{if(x.per!==3)return;
+        if(x.e===373.4&&RIGHT.includes(x.n))x.e=374.1;if(x.s===373.4&&['15','74','11','20','16'].includes(x.n))x.s=374.1;});}
+    st.fixPm1=1;return n>0;};
+  const a=ARCH.find(x=>x.id===MID);let ch=false;
+  if(a&&fix(a.state)){a.savedAt=Date.now();ch=true;}
+  if(S.archId===MID&&fix(S)){ch=true;}
+  if(ch){try{saveArch();save();}catch(e){}}}();
 /* převod starších zápasů: v soupisce zápasu jen hráči, kteří nastoupili */
 !function(){if(EMB)return;let ch=false;ARCH.forEach(a=>{if(a.state&&trimDressed(a.state))ch=true;}); // savedAt se nemění – úprava nesmí přebít novější verzi v cloudu
   if(S.events.length&&!S.dressV&&overInfo(S)&&trimDressed(S,true)){ch=true;S.savedSig=stateSig();try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
