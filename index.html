@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-12-02 09:08";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-12-02 16:55";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -314,6 +314,8 @@ html:has(body.lockscroll),body.lockscroll{overflow:hidden;overscroll-behavior:no
 .rzpend{display:inline-block;font-size:11px;font-weight:600;color:#ffcf80;margin-top:2px}
 .rzo .rzok,.rzo .rzpend,.hnx .rzok,.hnx .rzpend{display:block}
 .rzd.unc small{color:#ffcf80}
+
+a.btn:not(.pri){color:var(--txt)}
 </style>
 <style>
 :root{--fc:"Roboto Condensed","Arial Narrow",sans-serif;
@@ -3875,6 +3877,81 @@ function openVideo(pre){
   vRenderList();vRenderSync();
 }
 
+/* přebalení fragmentovaného MP4 (z MediaRecorderu) na běžné MP4 – bez překódování.
+   QuickTime pak video bere jako normální soubor (přejmenování, úpravy). Při čemkoli neznámém vrátí null. */
+function fmp4ToMp4(ab){
+  const u8=new Uint8Array(ab),dv=new DataView(ab),N=u8.length;
+  const str=o=>String.fromCharCode(u8[o],u8[o+1],u8[o+2],u8[o+3]);
+  const boxes=(s,e)=>{const r=[];let o=s;while(o+8<=e){let sz=dv.getUint32(o),h=8;const t=str(o+4);
+      if(sz===1){sz=Number(dv.getBigUint64(o+8));h=16;}else if(sz===0)sz=e-o;if(sz<h||o+sz>e)break;r.push({t,s:o,e:o+sz,d:o+h});o+=sz;}return r;};
+  const kid=(b,t)=>boxes(b.d,b.e).find(x=>x.t===t),kids=(b,t)=>boxes(b.d,b.e).filter(x=>x.t===t);
+  const top=boxes(0,N),moov=top.find(b=>b.t==='moov');if(!moov||!top.some(b=>b.t==='moof'))return null;
+  const mvex=kid(moov,'mvex'),trex={};
+  if(mvex)kids(mvex,'trex').forEach(b=>{const o=b.d+4;trex[dv.getUint32(o)]={sdi:dv.getUint32(o+4),dur:dv.getUint32(o+8),size:dv.getUint32(o+12),flags:dv.getUint32(o+16)};});
+  const T={};
+  kids(moov,'trak').forEach(tr=>{const tk=kid(tr,'tkhd'),v=u8[tk.d],id=dv.getUint32(tk.d+(v?20:12));
+    const md=kid(tr,'mdia'),mh=kid(md,'mdhd'),mv=u8[mh.d],ts=dv.getUint32(mh.d+(mv?20:12));
+    T[id]={id,tr,ts,smp:[],chunks:[],hdlr:str(kid(md,'hdlr').d+8)};});
+  const chunks=[];
+  top.forEach((b,bi)=>{if(b.t!=='moof')return;
+    kids(b,'traf').forEach(tf=>{const th=kid(tf,'tfhd'),fl=dv.getUint32(th.d)&0xffffff;let o=th.d+4;const id=dv.getUint32(o);o+=4;const tk=T[id];if(!tk)return;
+      const x=trex[id]||{dur:0,size:0,flags:0};let base=b.s,ddur=x.dur,dsz=x.size,dfl=x.flags;
+      if(fl&1){base=Number(dv.getBigUint64(o));o+=8;}if(fl&2)o+=4;if(fl&8){ddur=dv.getUint32(o);o+=4;}if(fl&0x10){dsz=dv.getUint32(o);o+=4;}if(fl&0x20){dfl=dv.getUint32(o);o+=4;}
+      let pos=null;
+      kids(tf,'trun').forEach(tn=>{const v=u8[tn.d],f=dv.getUint32(tn.d)&0xffffff;let q=tn.d+4;const n=dv.getUint32(q);q+=4;
+        if(f&1){pos=base+dv.getInt32(q);q+=4;}else if(pos==null)pos=base;
+        let ffl=null;if(f&4){ffl=dv.getUint32(q);q+=4;}
+        const ch={tk,smp:[]};
+        for(let i=0;i<n;i++){const d=f&0x100?dv.getUint32(q):ddur;if(f&0x100)q+=4;const sz=f&0x200?dv.getUint32(q):dsz;if(f&0x200)q+=4;
+          let sf=f&0x400?dv.getUint32(q):(i===0&&ffl!=null?ffl:dfl);if(f&0x400)q+=4;
+          let c=0;if(f&0x800){c=v?dv.getInt32(q):dv.getUint32(q);q+=4;}
+          if(pos+sz>N)return;ch.smp.push({o:pos,sz,d,sync:!(sf&0x10000),c});pos+=sz;}
+        if(ch.smp.length){chunks.push(ch);tk.chunks.push(ch);tk.smp.push(...ch.smp);}});});});
+  const tks=Object.values(T).filter(t=>t.smp.length);if(!tks.length)return null;
+  // zápisové pomůcky
+  const W=[];const u32=v=>{const b=new Uint8Array(4);new DataView(b.buffer).setUint32(0,v>>>0);return b;};
+  const cat=a=>{let n=0;a.forEach(x=>n+=x.length);const r=new Uint8Array(n);let o=0;a.forEach(x=>{r.set(x,o);o+=x.length;});return r;};
+  const box=(t,...p)=>{const body=cat(p.flat(Infinity)),h=new Uint8Array(8);new DataView(h.buffer).setUint32(0,body.length+8);for(let i=0;i<4;i++)h[4+i]=t.charCodeAt(i);return cat([h,body]);};
+  const full=(t,vf,...p)=>box(t,u32(vf),...p);
+  const raw=b=>u8.slice(b.s,b.e);
+  const mvh=kid(moov,'mvhd'),mvTs=dv.getUint32(mvh.d+(u8[mvh.d]?20:12));
+  const patchDur=(b,durOff0,durOff1,val)=>{const r=raw(b),d=new DataView(r.buffer),v=r[b.d-b.s],o=b.d-b.s+(v?durOff1:durOff0);
+    if(v)d.setBigUint64(o,BigInt(Math.round(val)));else d.setUint32(o,Math.min(0xffffffff,Math.round(val)));return r;};
+  let mvDur=0;
+  const build=(mdatStart)=>{let maxDur=0;
+    const traks=tks.map(tk=>{const durM=tk.smp.reduce((a,s)=>a+s.d,0),durMv=durM*mvTs/tk.ts;maxDur=Math.max(maxDur,durMv);
+      // stts
+      const stts=[];tk.smp.forEach(s=>{const l=stts[stts.length-1];if(l&&l[1]===s.d)l[0]++;else stts.push([1,s.d]);});
+      const hasC=tk.smp.some(s=>s.c),neg=tk.smp.some(s=>s.c<0),ctts=[];if(hasC)tk.smp.forEach(s=>{const l=ctts[ctts.length-1];if(l&&l[1]===s.c)l[0]++;else ctts.push([1,s.c]);});
+      const stsc=[];tk.chunks.forEach((c,i)=>{const l=stsc[stsc.length-1];if(!l||l[1]!==c.smp.length)stsc.push([i+1,c.smp.length]);});
+      const stss=tk.smp.some(s=>!s.sync)?tk.smp.map((s,i)=>s.sync?i+1:0).filter(Boolean):null;
+      const offs=tk.chunks.map(c=>mdatStart+c.rel);
+      const big=offs.some(o=>o>0xfffffff0);
+      const tr=tk.tr,md=kid(tr,'mdia'),mi=kid(md,'minf'),sb=kid(mi,'stbl');
+      const stbl=box('stbl',raw(kid(sb,'stsd')),
+        full('stts',0,u32(stts.length),stts.map(([n,d])=>[u32(n),u32(d)])),
+        hasC?full('ctts',neg?0x01000000:0,u32(ctts.length),ctts.map(([n,c])=>[u32(n),u32(c)])):[],
+        stss?full('stss',0,u32(stss.length),stss.map(u32)):[],
+        full('stsc',0,u32(stsc.length),stsc.map(([f,n])=>[u32(f),u32(n),u32(1)])),
+        full('stsz',0,u32(0),u32(tk.smp.length),tk.smp.map(s=>u32(s.sz))),
+        big?full('co64',0,u32(offs.length),offs.map(o=>[u32(Math.floor(o/4294967296)),u32(o%4294967296)])):full('stco',0,u32(offs.length),offs.map(u32)));
+      const minf=box('minf',...boxes(mi.d,mi.e).map(b=>b.t==='stbl'?stbl:raw(b)));
+      const mdia=box('mdia',...boxes(md.d,md.e).map(b=>b.t==='minf'?minf:b.t==='mdhd'?patchDur(b,16,24,durM):raw(b)));
+      return box('trak',...boxes(tr.d,tr.e).filter(b=>b.t!=='edts').map(b=>b.t==='mdia'?mdia:b.t==='tkhd'?patchDur(b,20,28,durMv):raw(b)));});
+    mvDur=maxDur;
+    const others=boxes(moov.d,moov.e).filter(b=>!['mvhd','trak','mvex'].includes(b.t)).map(raw);
+    return box('moov',patchDur(mvh,16,24,maxDur),...traks,...others);};
+  // data: kousky v původním pořadí
+  let rel=0;chunks.forEach(c=>{c.rel=rel;c.smp.forEach(s=>rel+=s.sz);});
+  const asc=t=>Uint8Array.from([...t].map(c=>c.charCodeAt(0)));const ftyp=box('ftyp',asc('isom'),u32(512),asc('isomiso2avc1mp41'));
+  const mdatBig=rel+8>0xffffffff,mh=mdatBig?16:8;
+  let mv=build(0);mv=build(ftyp.length+mv.length+mh);
+  const out=new Uint8Array(ftyp.length+mv.length+mh+rel);let o=0;out.set(ftyp,o);o+=ftyp.length;out.set(mv,o);o+=mv.length;
+  const od=new DataView(out.buffer);if(mdatBig){od.setUint32(o,1);od.setBigUint64(o+8,BigInt(rel+16));}else od.setUint32(o,rel+8);
+  out.set([109,100,97,116],o+4);o+=mh;
+  chunks.forEach(c=>c.smp.forEach(s=>{out.set(u8.subarray(s.o,s.o+s.sz),o);o+=s.sz;}));
+  return out.buffer;
+}
 /* ================= VÝSTŘIŽEK Z VIDEA + SDÍLENÍ ================= */
 // Nahrává přehrávané video do souboru (canvas + zvuk přes WebAudio) – funguje v Safari na iPhonu i v Chrome/Edge.
 const CLIP={busy:false,stop:false,ac:null,src:null,spk:null,dest:null};
@@ -3924,7 +4001,10 @@ async function clipRecord(segs,name,opt={}){
   if(CLIP.spk)CLIP.spk.gain.value=1;v.playbackRate=rate;ov.remove();CLIP.busy=false;
   if(CLIP.stop||!ch.length){toast('Zrušeno');return null;}
   const type=(rec.mimeType||mime||'video/webm').split(';')[0],ext=type.includes('mp4')?'mp4':'webm';
-  const file=new File(ch,name.replace(/[^\w\-áčďéěíňóřšťúůýžÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ]+/g,'_')+'.'+ext,{type});
+  const fname=name.replace(/[^\w\-áčďéěíňóřšťúůýžÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ]+/g,'_')+'.'+ext;
+  let file=new File(ch,fname,{type});
+  // fragmentované MP4 z prohlížeče → běžné MP4 (QuickTime na Macu ho pak umí přejmenovat i upravit)
+  if(ext==='mp4'){try{const out=fmp4ToMp4(await file.arrayBuffer());if(out)file=new File([out],fname,{type});}catch(e){console.warn('remux',e);}}
   if(opt.ret)return file;clipShare(file,ext);return file;
 }
 /* ---------- kontrola záznamů s videem ---------- */
@@ -4062,20 +4142,25 @@ function batResults(){
   $('#batX').onclick=()=>{closeSheet();};
 }
 function clipShare(file,ext){
-  const url=URL.createObjectURL(file),mb=(file.size/1048576).toFixed(1);
+  let url=URL.createObjectURL(file);const mb=(file.size/1048576).toFixed(1);
   const mob=/iP(hone|ad|od)|Android/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   const canShare=mob&&navigator.canShare&&navigator.canShare({files:[file]}),chromium=!!window.chrome;
-  openSheet(`<h3>Video je hotové</h3><div class="sub">${esc(file.name)} · ${mb} MB${ext==='webm'?'<br>⚠ Formát WebM – na iPhonu se nemusí přehrát. Pro WhatsApp je lepší vytvářet videa v Safari nebo v novém Chrome.':''}</div>
+  const stem=file.name.replace(/\.[^.]+$/,'');
+  openSheet(`<h3>Video je hotové</h3><div class="f" style="margin:6px 0 4px"><label>Název videa</label><div class="inl"><input id="clN" value="${esc(stem.replace(/_/g,' '))}" autocomplete="off"><span style="color:var(--mut);align-self:center">.${ext}</span></div></div><div class="sub">${mb} MB${ext==='webm'?'<br>⚠ Formát WebM – na iPhonu se nemusí přehrát. Pro WhatsApp je lepší vytvářet videa v Safari nebo v novém Chrome.':''}</div>
     <video src="${url}" controls playsinline style="width:100%;border-radius:10px;background:#000;max-height:40vh"></video>
     ${canShare?`<button class="btn pri" id="clS">📤 Poslat (WhatsApp, Zprávy…)</button>`:''}
-    <a class="btn ${canShare?'':'pri'}" href="${url}" download="${esc(file.name)}" style="display:block;text-align:center;text-decoration:none">⬇️ Uložit video</a>
+    <a class="btn ${canShare?'':'pri'}" id="clD" href="${url}" download="${esc(file.name)}" style="display:block;text-align:center;text-decoration:none">⬇️ Uložit video</a>
     ${!mob?`${chromium?`<div class="cldrag" draggable="true" id="clDrag">🎬 <b>Přetáhni mě</b> do okna WhatsAppu (nebo do složky)</div>`:''}
       <div class="grid2"><a class="btn" href="whatsapp://" style="text-align:center;text-decoration:none">Otevřít WhatsApp</a><a class="btn" href="https://web.whatsapp.com" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">WhatsApp Web</a></div>
       <div class="hint">Na počítači WhatsApp v nabídce sdílení nebývá. ${chromium?'Video přetáhni do otevřeného chatu, nebo ho':'Video'} ulož a v chatu ho přidej přes 📎 → Fotky a videa.</div>`:''}
     <div class="sact"><button class="btn" id="clX">Zavřít</button></div>`,'#d7141a');
   $('#sheetOv')&&($('#sheetOv').style.zIndex=450);
-  const dg=$('#clDrag');if(dg)dg.ondragstart=ev=>{try{ev.dataTransfer.setData('DownloadURL',file.type+':'+file.name+':'+url);ev.dataTransfer.effectAllowed='copy';}catch(e){}};
-  if(canShare)$('#clS').onclick=async()=>{try{await navigator.share({files:[file],title:file.name});}catch(e){}};
+  const setName=()=>{const v=($('#clN').value||'').trim().replace(/[\/\\:*?"<>|]+/g,'-').replace(/\s+/g,' ')||stem;const nm=v+'.'+ext;if(nm===file.name)return;
+    const old=url;file=new File([file],nm,{type:file.type});url=URL.createObjectURL(file);const d=$('#clD');if(d){d.href=url;d.download=nm;}setTimeout(()=>URL.revokeObjectURL(old),3000);};
+  $('#clN').onchange=setName;$('#clN').onblur=setName;$('#clN').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();setName();$('#clN').blur();}};
+  $('#clD').addEventListener('click',setName,true);
+  const dg=$('#clDrag');if(dg)dg.ondragstart=ev=>{setName();try{ev.dataTransfer.setData('DownloadURL',file.type+':'+file.name+':'+url);ev.dataTransfer.effectAllowed='copy';}catch(e){}};
+  if(canShare)$('#clS').onclick=async()=>{setName();try{await navigator.share({files:[file],title:file.name});}catch(e){}};
   $('#clX').onclick=()=>{closeSheet();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 }
 function clipMenu(){
