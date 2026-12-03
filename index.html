@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-12-03 13:08";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-12-03 13:44";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -5109,7 +5109,7 @@ document.addEventListener('keydown',ev=>{
   else if(k==='.'){VID.rate=1;if(v)v.playbackRate=1;$('#vRate')&&($('#vRate').textContent='1×');}
   else if((k==='i'||k==='I')&&v&&(VID.mark||document.body.classList.contains('vfs'))){if(!VID.mark)VID.mark={a:null,b:null};VID.mark.a=v.currentTime;if(VID.mark.b!=null&&VID.mark.b<=VID.mark.a)VID.mark.b=null;renderMark();if(document.body.classList.contains('vfs'))vFsBar();}
   else if((k==='o'||k==='O')&&v&&(VID.mark||document.body.classList.contains('vfs'))){if(!VID.mark)VID.mark={a:null,b:null};VID.mark.b=v.currentTime;renderMark();if(document.body.classList.contains('vfs'))vFsBar();}
-  else if(VID.tag&&/^[1-6]$/.test(k)&&v&&!$('#vTagPk')){ev.preventDefault();vTagGo(TAGS[+k-1]);}
+  else if(VID.tag&&v&&!$('#vTagPk')&&!ev.metaKey&&!ev.ctrlKey&&!ev.altKey&&/^(Digit|Numpad)[1-6]$/.test(ev.code||'')){ev.preventDefault();vTagGo(TAGS[+ev.code.slice(-1)-1]);}
   else if((k==='f'||k==='F')&&v){vFs(!document.body.classList.contains('vfs'));}
   else if(k==='Escape'){if(document.body.classList.contains('vfs'))vFs(false);else closeVideo();}
 });
