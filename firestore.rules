@@ -27,6 +27,15 @@ service cloud.firestore {
         allow write: if isOwner();
       }
     }
+    // poznámky trenéra k akcím – celý přehled vidí správce a trenéři
+    match /mnotes/{mid} {
+      allow read, write: if isOwner() || isCoach();
+    }
+    // poznámky pro konkrétního hráče – hráč vidí jen ty své
+    match /pnotes/{n}/m/{mid} {
+      allow read: if isOwner() || isCoach() || isPlayer(n);
+      allow write: if isOwner() || isCoach();
+    }
     // přístupy (trenéři, hráči) – každý vidí jen svůj záznam, správce všechny
     match /access/{em} {
       allow read: if isOwner() || (signedIn() && request.auth.token.email.lower() == em);
