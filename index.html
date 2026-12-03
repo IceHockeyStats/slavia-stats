@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-12-03 14:57";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-12-03 14:58";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -2137,9 +2137,9 @@ function lineStats(st){return withState(st,()=>{const R=calc(),my=S.my,o=other(m
     const pts=[...new Set(sk.flatMap(x=>[x.s,x.e==null?end:x.e]))].sort((a,b)=>a-b);
     for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],m=(a+b)/2,on=sk.filter(x=>x.s<=m&&m<(x.e==null?end:x.e)).map(x=>x.n);
       const f=on.filter(n=>pos(n)==='F'),d=on.filter(n=>pos(n)==='D');if(f.length===3)acc(F,key(f),c=>c.toi+=b-a);if(d.length===2)acc(D,key(d),c=>c.toi+=b-a);}});}
-  const T={toi:0,GF:0,GA:0,CF:0,CA:0};
+  const T={toi:0,GF:0,GA:0,CF:0,CA:0},NUMS=sim().nums;
   S.events.forEach(e=>{if(!['goal','shot','miss','block'].includes(e.type)||e.ps||e.per>=5)return;
-    const sit=str[e.id];if(sit==='PP'||sit==='SH')return; // jen vyrovnaný stav
+    const n=NUMS[e.id];if(!n||n.home!==n.away||(e.ice&&TEAMS.some(t=>e.ice[t]&&e.ice[t].length>n[t])))return; // jen vyrovnaný stav (bez power play / odvolaného brankáře), stejně jako tabulka Statistik
     const att=e.type==='block'?other(e.team):e.team,us=att===my;
     const upd=c=>{if(us)c.CF++;else c.CA++;if(e.type==='goal'){if(us)c.GF++;else c.GA++;}};upd(T);
     const ice=(e.ice||{})[my];if(!ice||!ice.length)return;const f=ice.filter(n=>pos(n)==='F'),d=ice.filter(n=>pos(n)==='D');
