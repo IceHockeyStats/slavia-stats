@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-12-03 11:35";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-12-03 11:39";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -4226,14 +4226,31 @@ function vList(){
   }).sort((a,b)=>a.per-b.per||evT(a)-evT(b)||a.id-b.id).map(e=>({e,per:e.per,g:evT(e),time:e.time,v:vEv(e),sit:sitOf(e),cat:vCat(e),html:vText(e)}));
 }
 // střídání: s vybraným hráčem jeho střídání, jinak výměny formací (hráči, kteří šli na led zároveň)
+// úseky zápasu podle počtu hráčů (z pohledu našeho týmu): PP přesilovka, SH oslabení, EV vyrovnaný stav
+function sitSegs(){const{pens}=sim(),my=S.my,o=other(my),out=[];
+  const pers=[1,2,3].concat(S.events.some(e=>e.per===4)||S.period>=4?[4]:[]);
+  pers.forEach(per=>{const a0=absT(per,0),a1=absT(per,perLen(per)),cut=new Set([a0,a1]);pens.forEach(r=>[r.start,r.end].forEach(x=>{if(x>a0&&x<a1)cut.add(x);}));
+    const c=[...cut].sort((a,b)=>a-b);
+    for(let i=0;i<c.length-1;i++){const m=(c[i]+c[i+1])/2,act=t=>pens.filter(r=>r.t===t&&r.start<=m&&m<r.end).length,[a,b]=skN(per,act(my),act(o));
+      // skN(počet trestů nás, počet trestů soupeře) → počet bruslařů
+      const k=a>b?'PP':a<b?'SH':'EV',n=a+' na '+b,s0=c[i]-a0,e0=c[i+1]-a0,l=out[out.length-1];
+      if(l&&l.per===per&&l.k===k&&l.n===n&&Math.abs(l.e-s0)<.01)l.e=e0;else out.push({per,s:s0,e:e0,k,n});}});
+  return out;}
+function vSits(){const f=VID.f;return sitSegs().filter(x=>x.k!=='EV'&&(!f.sit||f.sit==='EV'||x.k===f.sit)&&(!f.per||x.per==f.per)&&x.e-x.s>=3)
+  .map(x=>({per:x.per,g:x.s,time:Math.floor(x.s),v:vidT(x.per,x.s,'fo'),vEnd:vidT(x.per,x.e),sit:x.k,cat:x.k==='PP'?'g':'r',shift:1,
+    html:`<b>${x.k==='PP'?'Přesilovka':'Oslabení'} ${x.n}</b> <small>${mmss(x.s)}–${mmss(x.e)} · ${Math.round(x.e-x.s)} s</small>`}));}
 function vShifts(){
   const f=VID.f,my=S.my,L=(S.shiftLog&&S.shiftLog[my]||[]).filter(x=>x.e!=null&&!isGk(my,x.n)&&(!f.per||x.per==f.per)).sort((a,b)=>a.per-b.per||a.s-b.s);
   const nm=n=>{const p=pInfo(my,n);return '#'+esc(n)+(p&&p.name?' '+esc(surname(p.name)):'');};
-  const it=(per,s0,e0,html)=>({per,g:s0,time:Math.floor(s0),v:vidT(per,s0,'fo'),vEnd:vidT(per,e0),sit:'EV',cat:'w',shift:1,html});
-  if(f.pl)return L.filter(x=>x.n===f.pl).map(x=>it(x.per,x.s,x.e,`Střídání ${nm(x.n)} <small>${Math.round(x.e-x.s)} s · ${mmss(x.s)}–${mmss(x.e)}</small>`));
+  const it=(per,s0,e0,html,sit)=>({per,g:s0,time:Math.floor(s0),v:vidT(per,s0,'fo'),vEnd:vidT(per,e0),sit:sit||'EV',cat:'w',shift:1,html});
+  // filtr situace: střídání oříznutá jen na úseky v přesilovce / oslabení / vyrovnaném stavu
+  const SG=f.sit?sitSegs().filter(x=>x.k===f.sit):null;
+  const clip=(per,s0,e0)=>SG?SG.filter(x=>x.per===per&&x.s<e0&&x.e>s0).map(x=>[Math.max(s0,x.s),Math.min(e0,x.e),x.n]).filter(([a,b])=>b-a>=2):[[s0,e0,'']];
+  const SL={PP:'přesilovka',SH:'oslabení',EV:'vyrovnaný stav'};
+  if(f.pl)return L.filter(x=>x.n===f.pl).flatMap(x=>clip(x.per,x.s,x.e).map(([a,b,n])=>it(x.per,a,b,`Střídání ${nm(x.n)} <small>${Math.round(b-a)} s · ${mmss(a)}–${mmss(b)}${SG?' · '+SL[f.sit]+(n?' '+n:''):''}</small>`,f.sit)));
   const G=[];L.forEach(x=>{const g=G.find(g=>g.per===x.per&&Math.abs(g.s-x.s)<=2);if(g){g.L.push(x);g.e=Math.max(g.e,x.e);}else G.push({per:x.per,s:x.s,e:x.e,L:[x]});});
-  return G.map(g=>{const pos=n=>(pInfo(my,n)||{}).pos,F=g.L.filter(x=>pos(x.n)!=='D').map(x=>x.n),D=g.L.filter(x=>pos(x.n)==='D').map(x=>x.n);
-    return it(g.per,g.s,g.e,`Střídání <b>${F.join(', ')}</b>${D.length?` · <b>${D.join(', ')}</b>`:''} <small>${mmss(g.s)}</small>`);});
+  return G.flatMap(g=>{const pos=n=>(pInfo(my,n)||{}).pos,F=g.L.filter(x=>pos(x.n)!=='D').map(x=>x.n),D=g.L.filter(x=>pos(x.n)==='D').map(x=>x.n);
+    return clip(g.per,g.s,g.e).map(([a,b,n])=>it(g.per,a,b,`Střídání <b>${F.join(', ')}</b>${D.length?` · <b>${D.join(', ')}</b>`:''} <small>${mmss(a)}${SG?' · '+SL[f.sit]+(n?' '+n:''):''}</small>`,f.sit));});
 }
 function vText(e){return evText(e).replace(/<b>GÓL<\/b>/,'<b>GÓL</b>');}
 function dbxUrl(u){u=(u||'').trim();if(!u)return '';try{const x=new URL(u);
@@ -4275,7 +4292,7 @@ function openVideo(pre){
     <div class="vright">
       <details class="vsync" id="vSyncD" ${vState().pts.length?'':'open'}><summary id="vSyncS"></summary><div id="vSync"></div></details>
       <div class="vfil">
-        <select id="vfType">${[['shf','Střídání'],['att','Všechny střely'],['sog','Střely na branku + góly'],['goal','Góly'],['fo','Buly'],['hit','Hity'],['blk','Bloky'],['pen','Vyloučení'],['all','Všechny události'],['todo','◻ Nezkontrolované'],['bad','⚠ Označené (nesedí s videem)']].map(([v,l])=>`<option value="${v}" ${VID.f.type===v?'selected':''}>${l}</option>`).join('')}</select>
+        <select id="vfType">${[['shf','Střídání'],['sit','Úseky přesilovek a oslabení'],['att','Všechny střely'],['sog','Střely na branku + góly'],['goal','Góly'],['fo','Buly'],['hit','Hity'],['blk','Bloky'],['pen','Vyloučení'],['all','Všechny události'],['todo','◻ Nezkontrolované'],['bad','⚠ Označené (nesedí s videem)']].map(([v,l])=>`<option value="${v}" ${VID.f.type===v?'selected':''}>${l}</option>`).join('')}</select>
         <select id="vfTeam"><option value="">Oba týmy</option><option value="my" ${VID.f.team==='my'?'selected':''}>${esc(S[my].name)}</option><option value="op" ${VID.f.team==='op'?'selected':''}>${esc(S[other(my)].name)}</option></select>
         <select id="vfPl"><option value="">Všichni hráči</option>${ros.map(p=>`<option value="${p.n}" ${VID.f.pl===p.n?'selected':''}>#${p.n} ${esc(surname(p.name)||'')}</option>`).join('')}</select>
         <select id="vfPer"><option value="">Všechny třetiny</option>${[1,2,3,4].filter(p=>p<4||S.events.some(e=>e.per===4)).map(p=>`<option value="${p}" ${VID.f.per==p?'selected':''}>${p<4?p+'. třetina':'Prodloužení'}</option>`).join('')}</select>
@@ -4650,9 +4667,9 @@ function clipSeg(y){const pre=vState().pre;if(!y||y.v==null)return null;const a=
 
 function closeVideo(){REV.on=false;document.body.classList.remove('vrev');const v=vEl();if(v)v.pause();$('#vidv')&&$('#vidv').classList.remove('on');document.body.classList.remove('vopen');}
 function vRenderList(){
-  VID.list=VID.f.type==='shf'?vShifts():vList();const L=VID.list,synced=vState().pts.length>0;
+  VID.list=VID.f.type==='shf'?vShifts():VID.f.type==='sit'?vSits():vList();const L=VID.list,synced=vState().pts.length>0;
   const ck=L.filter(x=>x.e&&x.e.vchk).length,ne=L.filter(x=>x.e).length;
-  $('#vCnt').textContent=L.length+(VID.f.type==='shf'?' střídání':' akcí')+(ne&&synced?` · zkontrolováno ${ck} z ${ne}`:'')+(synced?'':' · video zatím není synchronizované');
+  $('#vCnt').textContent=L.length+(VID.f.type==='shf'?' střídání':VID.f.type==='sit'?' úseků':' akcí')+(ne&&synced?` · zkontrolováno ${ck} z ${ne}`:'')+(synced?'':' · video zatím není synchronizované');
   const sn=t=>esc(S[t].name.replace(/^(HC|HK|SK|TJ|HSC)\s+/i,''));
   $('#vList').innerHTML=L.length?L.map((x,i)=>{const tm=x.e?(x.e.type==='block'&&!x.e.p?other(x.e.team):x.e.team):S.my,op=tm!==S.my;
     return `<div class="vit ${i===VID.idx?'on':''} ${op?'op':'my'}" data-vi="${i}" style="--tc:${S[tm].color}">${VID.selMode?`<button class="vck ${VID.sel.has(vKey(x))?'on':''}" data-vk="${i}">✓</button>`:''}<i class="vd c${x.cat}"></i>
