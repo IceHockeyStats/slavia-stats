@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-12-03 12:01";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-12-03 12:04";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -1003,6 +1003,10 @@ body.inmatch nav{padding-top:0}
 @media (min-width:900px) and (min-height:541px){nav .nrow,nav .mnav{max-width:900px;width:100%;margin-left:auto;margin-right:auto;box-sizing:border-box}}
 @media (orientation:landscape) and (max-height:540px){
   nav .nrow{flex-direction:column;gap:2px}
+  nav{justify-content:flex-start!important;overflow-y:auto;scrollbar-width:none}
+  nav::-webkit-scrollbar{display:none}
+  nav .nrow button{padding-top:3px!important;padding-bottom:3px!important;font-size:9.5px}
+  nav .nrow button svg{width:18px;height:18px}
   nav .mnav{flex-direction:column;border-radius:10px;margin:0 0 6px;padding:4px 3px}
   nav .mnav button svg{display:none}
   nav .mnav button{padding:5px 1px;font-size:9.5px}
