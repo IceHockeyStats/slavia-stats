@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-12-03 11:25";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-12-03 11:35";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -1037,7 +1037,8 @@ nav .nbrand,nav .nside{display:none}
   #v-stats.on,#v-set.on,#v-roster.on,#v-arch.on{column-count:2;column-gap:18px}
   #v-stats.on>*,#v-set.on>*,#v-roster.on>*,#v-arch.on>*{break-inside:avoid;margin-top:0!important;margin-bottom:14px}
   #v-stats.on>.grid2>.card{margin-top:0!important}
-  #v-stats>.grid2,#v-stats>#prSendB,#v-stats>.card:has(#tlBox),#v-roster>#rSeg,#v-arch>.embonly{column-span:all}
+  #v-stats.on>.card:has(#tlBox),#v-stats.on>.card:has(#actBox){margin-top:14px!important} /* karta přes oba sloupce: okraj nad ní prohlížeč u sloupců zahodí */
+  #v-stats>.grid2,#v-stats>#prSendB,#v-stats>.card:has(#tlBox),#v-stats>.card:has(#actBox),#v-roster>#rSeg,#v-arch>.embonly{column-span:all}
   #v-stats>.card:first-of-type,#v-set>.card:first-child,#v-roster>.card:first-of-type,#v-arch>.card:not(.embonly){margin-top:0}
   #rList{column-count:2;column-gap:18px}#rList>*{break-inside:avoid}
   /* zápis: akce vlevo, hráči na ledě vpravo */
@@ -2100,7 +2101,7 @@ function renderAct(){const box=$('#actBox');if(!box)return;
   const off={};let tot=0;pers.forEach(p=>{off[p]=tot;tot+=perLen(p);});
   const ev=S.events.filter(e=>AT.includes(e.type)&&!e.ps&&off[e.per]!=null).map(e=>({t:off[e.per]+Math.min(e.time,perLen(e.per)),tm:e.type==='block'?other(e.team):e.team,g:e.type==='goal',per:e.per}));
   if(!ev.length){box.innerHTML='<div class="empty">Zatím žádné střely.</div>';return;}
-  const W=Math.max(300,Math.min(900,box.clientWidth||640)),H=230,L=30,Rr=8,T=22,B=26,cw=W-L-Rr,ch=H-T-B,X=t=>L+t/tot*cw;
+  const W=Math.max(300,Math.min(1200,box.clientWidth||640)),H=230,L=30,Rr=8,T=22,B=26,cw=W-L-Rr,ch=H-T-B,X=t=>L+t/tot*cw;
   const cH=S.home.color,cA=S.away.color,n={home:ev.filter(e=>e.tm==='home').length,away:ev.filter(e=>e.tm==='away').length};
   let g='';
   // třetiny
