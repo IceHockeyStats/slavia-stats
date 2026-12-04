@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-12-04 17:41";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-12-04 22:30";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -1467,8 +1467,9 @@ function autoSave(){
   const ex=S.archId&&ARCH.find(a=>a.id===S.archId);
   if(ex&&ex.state&&ex.state.vid&&ex.state.vid.link&&!(S.vid&&S.vid.link))S.vid=Object.assign({},S.vid||{},{link:ex.state.vid.link});
   const st=snapshot();
-  const entry={id:ex?ex.id:'m'+Date.now(),date:S.date||(ex&&ex.date)||today(),note:S.note||(ex&&ex.note)||'',savedAt:Date.now(),state:st};
+  let entry={id:ex?ex.id:'m'+Date.now(),date:S.date||(ex&&ex.date)||today(),note:S.note||(ex&&ex.note)||'',savedAt:Date.now(),state:st};
   if(ex)ARCH[ARCH.indexOf(ex)]=entry;else ARCH.push(entry);
+  {const oid=entry.id;entry=adoptPrep(entry);if(entry.id!==oid){S.sched=entry.state.sched;}}
   if(!saveArch()){if(!ex)ARCH.pop();return;}
   S.archId=entry.id;S.base=entry.savedAt;S.date=entry.date;S.dirty=false;S.savedSig=sig;AS.last=Date.now();
   try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
@@ -3474,6 +3475,12 @@ ARCH_READY.then(function(){if(EMB)return;let ch=false;
   if(ch){try{saveArch();ARCH.filter(a=>isPrep(a)).forEach(a=>{try{clPush(a);}catch(e){}});}catch(e){}}
   if(sc){try{save();renderAll();}catch(e){}}
   if(ch||sc)setTimeout(()=>{try{renderArch();}catch(e){}},0);});
+/* úklid: připravený zápas, ke kterému už existuje odehraný stejný zápas, je navíc */
+function dedupePrep(){if(EMB||CL.canW===false)return false;let ch=false;
+  ARCH.filter(a=>isPrep(a)&&!isDemo(a.id)&&a.id!==S.archId).forEach(p=>{const pl=ARCH.find(a=>a!==p&&!isPrep(a)&&!isDemo(a.id)&&sameGame(a,p));
+    if(pl){delMark(p.id);if(CL.cloud&&CL.cloud[p.id])clDelete(p.id);if(!pl.state.sched&&p.state.sched){pl.state.sched=p.state.sched;try{clPush(pl);}catch(e){}}ch=true;}});
+  if(ch){dropDeleted();saveArch();try{renderArch();}catch(e){}}return ch;}
+ARCH_READY.then(()=>{dedupePrep();setTimeout(dedupePrep,8000);});
 /* převod starších zápasů: v soupisce zápasu jen hráči, kteří nastoupili */
 ARCH_READY.then(function(){if(EMB)return;let ch=false;ARCH.forEach(a=>{if(a.state&&trimDressed(a.state))ch=true;}); // savedAt se nemění – úprava nesmí přebít novější verzi v cloudu
   if(S.events.length&&!S.dressV&&overInfo(S)&&trimDressed(S,true)){ch=true;S.savedSig=stateSig();try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
@@ -3503,6 +3510,17 @@ function realLineup(exceptId){const me=(S[S.my]||{}).name;const L=ARCH.filter(a=
 function scrubDemoLineup(st){const t=st.my||'home';if(demoCnt(st[t].roster)<10)return false;const r=realLineup();
   st[t].roster=r.roster;st.lines=st.lines||{};st.lines[t]=r.lines;st.goalie=st.goalie||{};st.goalie[t]=r.goalie&&r.roster.some(p=>p.n===r.goalie)?r.goalie:'';st.onIce=st.onIce||{};st.onIce[t]=st.goalie[t]?[st.goalie[t]]:[];
   const o=t==='home'?'away':'home';if(st[o]&&demoCnt(st[o].roster)>=3)st[o].roster=[];delete st.demo;return true;}
+/* připravený (prázdný) zápas, který patří ke stejnému utkání – aby z něj po odehrání nevznikly dva zápasy */
+function sameGame(a,b){if(!a||!b||!a.state||!b.state)return false;const x=a.state,y=b.state;
+  if(x.sched&&y.sched)return x.sched===y.sched;const ra=rzFor(a),rb=rzFor(b);if(ra&&rb)return ra===rb;
+  const on=st=>{const c=clubOf(st[other(st.my||'home')].name);return c?c.k:String(st[other(st.my||'home')].name||'').toLowerCase();};
+  return !!a.date&&a.date===b.date&&on(x)===on(y);}
+function prepTwin(entry){return ARCH.find(a=>a.id!==entry.id&&isPrep(a)&&!isDemo(a.id)&&sameGame(a,entry))||null;}
+// odehraný zápas převezme id připraveného – připravený zmizí
+function adoptPrep(entry){if(isPrep(entry))return entry;const tw=prepTwin(entry);if(!tw)return entry;
+  ARCH=ARCH.filter(a=>a!==tw);const id=entry.id;entry.id=tw.id;if(!entry.state.sched&&tw.state.sched)entry.state.sched=tw.state.sched;
+  if(id!==tw.id&&ARCH.some(a=>a.id===id)){ARCH=ARCH.filter(a=>a.id!==id||a===entry);delMark(id);}
+  return entry;}
 function saveArch(){if(EMB)return true;dropDeleted();
   if(!ADB.ready){ARCH_READY.then(()=>saveArch());return true;} // zapíše se, jakmile je úložiště načtené
   if(ADB.ok){archHist();archWrite();bkSchedule();return true;}
@@ -3532,8 +3550,9 @@ function saveMatch(andNew){
   $('#svX').onclick=closeSheet;
   $('#svOk').onclick=()=>{
     S.date=$('#svD').value||today();S.note=$('#svN').value.trim();
-    const st=snapshot(),entry={id:ex?ex.id:'m'+Date.now(),date:S.date,note:S.note,savedAt:Date.now(),state:st};
+    const st=snapshot();let entry={id:ex?ex.id:'m'+Date.now(),date:S.date,note:S.note,savedAt:Date.now(),state:st};
     if(ex)ARCH[ARCH.indexOf(ex)]=entry;else ARCH.push(entry);
+    {const oid=entry.id;entry=adoptPrep(entry);if(entry.id!==oid)S.sched=entry.state.sched;}
     if(!saveArch()){if(!ex)ARCH.pop();return;}
     S.archId=entry.id;S.dirty=false;S.savedSig=stateSig();save();closeSheet();clPush(entry);
     const pr=!S.events.length;
