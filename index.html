@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-12-03 15:30";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-12-04 17:12";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -36,8 +36,9 @@
   PWA.isOwner=u=>!!(u&&u.email&&u.emailVerified&&u.email.toLowerCase()===OWNER_EMAIL);
   // role přihlášeného (trenér / hráč) – hráč dostává jen svůj výřez dat (players/<číslo>/matches)
   PWA.role=PWA.user.then(async u=>{if(!u||PWA.isOwner(u)||!u.email)return null;
-    if(!u.emailVerified){PWA.acc='unverified';return null;}
     const fb=await PWA.fb,rd=()=>fb.firestore().doc('access/'+u.email.toLowerCase()).get();
+    // nepotvrzený e-mail: projde jen tehdy, když ho správce výslovně schválil bez potvrzení (trust)
+    if(!u.emailVerified){try{const d0=await rd();const a0=d0.exists&&d0.data();if(a0&&a0.trust){PWA.acc=a0.role||'coach';if(a0.role==='player'&&a0.n)PWA.player=String(a0.n);return a0;}}catch(e){}PWA.acc='unverified';return null;}
     let d=null;
     try{d=await rd();}catch(e){
       // přihlašovací token může být starší než potvrzení e-mailu – obnovit a zkusit znovu
@@ -5702,7 +5703,7 @@ function accUI(u){
   setTimeout(()=>{if(!$('#pwaVer'))c.insertAdjacentHTML('beforeend','<div id="pwaVer" style="margin-top:8px;font-size:11px;color:#6b7280">Verze aplikace: '+(window.PWA_VER||'')+'</div>');},0);
   c.innerHTML=u?`<h2>Účet</h2><div class="acc"><div style="flex:1">Přihlášen: <b>${esc(u.email)}</b><br><small style="color:#9aa0ab">${PWA.isOwner(u)?'správce – zapisuje zápasy':'prohlížení – vidí zápasy týmu'}</small></div><button class="btn" id="accOut">Odhlásit</button></div>`
     :`<h2>Účet</h2><div class="acc"><div style="flex:1">Nepřihlášen – data jsou jen v tomto zařízení.</div><button class="btn pri" id="accIn">Přihlásit</button></div>`;
-  if(u&&!u.emailVerified){c.insertAdjacentHTML('beforeend',`<div class="hint" style="margin-top:10px;color:#f5a524">⚠ E-mail zatím není potvrzený. Klikni na odkaz v e-mailu (zkontroluj i spam), pak tady klepni na <b>Hotovo</b>. Do té doby se nic nesdílí.</div>
+  if(u&&!u.emailVerified&&!(PWA.acc==='coach'||PWA.acc==='player')){c.insertAdjacentHTML('beforeend',`<div class="hint" style="margin-top:10px;color:#f5a524">⚠ E-mail zatím není potvrzený. Klikni na odkaz v e-mailu (zkontroluj i spam), pak tady klepni na <b>Hotovo</b>. Do té doby se nic nesdílí.</div>
     <div class="lrow" style="display:flex;gap:8px;margin-top:8px"><button class="btn pri" id="accVer" style="flex:1;margin:0">Hotovo, potvrzeno</button><button class="btn" id="accRe" style="flex:1;margin:0">Poslat e-mail znovu</button></div>`);
     $('#accVer').onclick=async()=>{await u.reload();if(u.emailVerified){await u.getIdToken(true);location.reload();}else toast('E-mail ještě není potvrzený');};
     $('#accRe').onclick=async()=>{try{await u.sendEmailVerification();toast('E-mail odeslán');}catch(e){toast('Zkus to za chvíli');}};}
@@ -5725,7 +5726,7 @@ async function readersUI(u){
   const loadRegs=async()=>{try{const q=await rcol.get();regs=q.docs.map(d=>({uid:d.id,...d.data()})).sort((a,b)=>(b.created||'').localeCompare(a.created||''));}catch(e){regs=null;}};
   const fdt=x=>{const d=new Date(x);return isNaN(d)?'':d.toLocaleDateString('cs-CZ',{day:'numeric',month:'numeric',year:'numeric'})+' '+d.toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit'});};
   const draw=()=>{const em=emAll(),cand=ros().filter(p=>em[p.n]&&!list.find(x=>x.em===em[p.n]));
-    const lbl=x=>x.role==='player'?`hráč #${esc(x.n||'')} ${esc(prName(x.n||''))}`:'trenér / realizační tým';
+    const lbl=x=>(x.role==='player'?`hráč #${esc(x.n||'')} ${esc(prName(x.n||''))}`:'trenér / realizační tým')+(x.trust?' · schválen bez potvrzení e-mailu':'');
     box.innerHTML=`<div style="font-size:13px;line-height:1.5">Každý si v aplikaci vytvoří účet se svým e-mailem a potvrdí ho. Ty jeho e-mail přidáš sem. <b>Trenér</b> vidí všechny zápasy, sezónu, profily a video. <b>Hráč</b> vidí totéž (data týmu), aplikace mu ale rovnou otevře jeho profil a jeho střídání ve videu. Nikdo kromě tebe nic nezmění.<br>Adresa aplikace: <b>${esc(location.origin+location.pathname)}</b></div>
       <div class="rdl">${list.length?list.sort((a,b)=>(a.role>b.role?1:-1)||(+(a.n||0))-(+(b.n||0))).map(x=>`<span><span>${esc(x.em)}<br><small style="color:#9aa0ab">${lbl(x)}</small></span><button data-rdel="${esc(x.em)}">✕</button></span>`).join(''):'<span style="color:#9aa0ab">Zatím nikdo</span>'}</div>
       <div class="rdadd"><input id="rdEm" type="email" placeholder="e-mail"><select id="rdRole"><option value="coach">Trenér</option>${ros().map(p=>`<option value="${esc(p.n)}">Hráč #${esc(p.n)} ${esc(surname(p.name)||'')}</option>`).join('')}</select><button class="btn pri" id="rdAdd">Přidat</button></div>
@@ -5733,15 +5734,17 @@ async function readersUI(u){
       <div style="margin-top:16px;font-weight:700">Registrovaní uživatelé${regs&&regs.length?` (${regs.length})`:''}</div>
       ${regs===null?'<div class="hint">Seznam registrací se nepodařilo načíst – zkontroluj, že máš ve Firebase zveřejněná aktuální pravidla.</div>':!regs.length?'<div class="hint">Zatím se nikdo nový nezaregistroval. (Registrace starší než tato funkce najdeš ve Firebase konzoli → Authentication → Users.)</div>':
       `<div class="rgl">${regs.map(r=>{const a=list.find(x=>x.em===r.email);return `<div class="rgi"><div class="rgt"><b>${esc(r.email)}</b><small>${r.created?'registrace '+fdt(r.created)+' · ':''}naposledy ${fdt(r.last)}${r.verified?'':' · <span style="color:#f5a524">e-mail nepotvrzen</span>'}</small>
-        ${a?`<small style="color:#30c48d">✓ přístup: ${lbl(a)}</small>`:`<div class="rga"><select data-rgr="${esc(r.email)}"><option value="">– dát přístup –</option><option value="coach">Trenér</option>${ros().map(p=>`<option value="${esc(p.n)}">Hráč #${esc(p.n)} ${esc(surname(p.name)||'')}</option>`).join('')}</select><button data-rgok="${esc(r.email)}">Dát přístup</button></div>`}</div>
+        ${a?`<small style="color:#30c48d">✓ přístup: ${lbl(a)}</small>`:`<div class="rga"><select data-rgr="${esc(r.email)}"><option value="">– dát přístup –</option><option value="coach">Trenér</option>${ros().map(p=>`<option value="${esc(p.n)}">Hráč #${esc(p.n)} ${esc(surname(p.name)||'')}</option>`).join('')}</select><button data-rgok="${esc(r.email)}">${r.verified?'Dát přístup':'Schválit bez potvrzení'}</button></div>`}</div>
         <button data-rgdel="${esc(r.uid)}" title="Odebrat ze seznamu registrací">✕</button></div>`;}).join('')}</div>`}`;
-    const add=async(em,role)=>{em=em.trim().toLowerCase();if(!/^\S+@\S+\.\S+$/.test(em)){toast('Neplatný e-mail');return false;}
-      const d=role==='coach'?{role:'coach'}:{role:'player',n:role};try{await col.doc(em).set(d);list=list.filter(x=>x.em!==em);list.push({em,...d});return true;}catch(e){toast('Nepodařilo se uložit ('+(e.code||'')+')');return false;}};
+    const add=async(em,role,trust)=>{em=em.trim().toLowerCase();if(!/^\S+@\S+\.\S+$/.test(em)){toast('Neplatný e-mail');return false;}
+      const d=role==='coach'?{role:'coach'}:{role:'player',n:role};if(trust)d.trust=true;try{await col.doc(em).set(d);list=list.filter(x=>x.em!==em);list.push({em,...d});return true;}catch(e){toast('Nepodařilo se uložit ('+(e.code||'')+')');return false;}};
     $('#rdRole').onchange=e=>{const v=e.target.value;if(v!=='coach'&&emGet(v))$('#rdEm').value=emGet(v);};
     $('#rdAdd').onclick=async()=>{if(await add($('#rdEm').value,$('#rdRole').value)){toast('Přístup přidán');draw();}};
     $('#rdAll')&&($('#rdAll').onclick=async()=>{const em=emAll();for(const p of cand)await add(em[p.n],p.n);toast('Přidáno: '+cand.length);draw();});
     box.querySelectorAll('[data-rgok]').forEach(b=>b.onclick=async()=>{const em=b.dataset.rgok,sel=box.querySelector(`[data-rgr="${CSS.escape(em)}"]`),v=sel&&sel.value;if(!v){toast('Vyber trenéra nebo hráče');return;}
-      if(await add(em,v)){if(v!=='coach'&&!emGet(v))try{emSet(v,em);}catch(e){}toast('Přístup přidán');draw();}});
+      const rg=(regs||[]).find(x=>x.email===em),tr=rg&&!rg.verified;
+      if(tr&&!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Opravdu schválit?';toast('E-mail není potvrzený – schval jen toho, koho znáš a víš, že adresa je jeho');setTimeout(()=>{if(b.isConnected){b.classList.remove('arm');b.textContent='Schválit bez potvrzení';}},5000);return;}
+      if(await add(em,v,tr)){if(v!=='coach'&&!emGet(v))try{emSet(v,em);}catch(e){}toast('Přístup přidán');draw();}});
     box.querySelectorAll('[data-rgdel]').forEach(b=>b.onclick=async()=>{if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Opravdu?';setTimeout(()=>{if(b.isConnected){b.classList.remove('arm');b.textContent='✕';}},3000);return;}
       try{await rcol.doc(b.dataset.rgdel).delete();regs=regs.filter(r=>r.uid!==b.dataset.rgdel);}catch(e){toast('Nepodařilo se');}draw();});
     const nw=regs?regs.filter(r=>!list.find(x=>x.em===r.email)).length:0;if(sm)sm.textContent='Přístup pro trenéry a hráče'+(nw?` · nové registrace: ${nw}`:'');

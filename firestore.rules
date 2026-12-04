@@ -4,11 +4,14 @@ rules_version = '2';
 // Prohlížet mohou e-maily, které správce přidá v aplikaci (Archiv → Přístup pro trenéry a hráče).
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() { return request.auth != null && request.auth.token.email != null && request.auth.token.email_verified == true; }
+    function authed() { return request.auth != null && request.auth.token.email != null; }
+    function signedIn() { return authed() && request.auth.token.email_verified == true; }
     function isOwner() { return signedIn() && request.auth.token.email.lower() == 'dmencl10@gmail.com'; }
     function accPath() { return /databases/$(database)/documents/access/$(request.auth.token.email.lower()); }
-    function isCoach() { return signedIn() && exists(accPath()) && get(accPath()).data.role == 'coach'; }
-    function isPlayer(n) { return signedIn() && exists(accPath()) && get(accPath()).data.role == 'player' && get(accPath()).data.n == n; }
+    // přístup má potvrzený e-mail, nebo účet, který správce výslovně schválil bez potvrzení (trust)
+    function accOk() { return authed() && exists(accPath()) && (request.auth.token.email_verified == true || get(accPath()).data.get('trust', false) == true); }
+    function isCoach() { return accOk() && get(accPath()).data.role == 'coach'; }
+    function isPlayer(n) { return accOk() && get(accPath()).data.role == 'player' && get(accPath()).data.n == n; }
     // odehrané zápasy – celý tým (správce a trenéři)
     match /matches/{id} {
       allow read: if isOwner() || isCoach();
@@ -38,7 +41,7 @@ service cloud.firestore {
     }
     // přístupy (trenéři, hráči) – každý vidí jen svůj záznam, správce všechny
     match /access/{em} {
-      allow read: if isOwner() || (signedIn() && request.auth.token.email.lower() == em);
+      allow read: if isOwner() || (authed() && request.auth.token.email.lower() == em);
       allow write: if isOwner();
     }
     // starý seznam přístupů (převádí se automaticky)
