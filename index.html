@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-12-04 17:12";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-12-04 17:41";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -1460,7 +1460,9 @@ function asSchedule(force){
   if(document.body.classList.contains('plmode'))return;
   clearTimeout(AS.t);const wait=force?300:Math.max(4000,60000-(Date.now()-AS.last));AS.t=setTimeout(autoSave,wait);}
 function autoSave(){
-  if(!S.events.length||CL.canW===false)return;const sig=stateSig();
+  if(!S.events.length||CL.canW===false)return;
+  if((!S.archId||isDemo(S.archId))&&isDemoState(S))return; // ukázkový zápas se sám neukládá
+  const sig=stateSig();
   if(S.archId&&sig===S.savedSig&&ARCH.some(a=>a.id===S.archId))return;
   const ex=S.archId&&ARCH.find(a=>a.id===S.archId);
   if(ex&&ex.state&&ex.state.vid&&ex.state.vid.link&&!(S.vid&&S.vid.link))S.vid=Object.assign({},S.vid||{},{link:ex.state.vid.link});
@@ -3311,6 +3313,7 @@ $('#expCsv').onclick=async()=>{
 $('#cpySum').onclick=()=>copyOut(buildSummary(),'Souhrn zkopírován');
 function newGame(){
   stopClock();
+  if(isDemoState(S)){scrubDemoLineup(S);delete S.demo;}
   S.events=[];S.rt=[];S.period=1;S.clock={el:{1:0,2:0,3:0,4:0},running:false,start:0};S.logV=1;S.shiftLog={home:[],away:[]};
   S.toi={home:{},away:{}};S.shifts={home:{},away:{}};S.cur={home:{},away:{}};S.mark=0;TEAMS.forEach(t=>S.onIce[t]=S.goalie[t]?[S.goalie[t]]:[]);
   S.archId=null;S.dirty=false;S.date='';S.note='';delete S.so;delete S.vid;delete S.sched;if(typeof VID!=='undefined'){if(VID.url&&!VID.remote)URL.revokeObjectURL(VID.url);VID.url=null;VID.remote=false;VID.link='';VID.name='';}document.body.classList.remove('sn');save();
@@ -3413,7 +3416,7 @@ async function archBoot(){
     const stored=await idbGet('arch');let ls=null;try{const t=localStorage.getItem(AKEY);if(t)ls=JSON.parse(t);}catch(e){}
     const m=new Map(),put=a=>{if(!a||!a.id)return;const o=m.get(a.id);if(!o||(a.savedAt||0)>(o.savedAt||0))m.set(a.id,a);};
     (Array.isArray(stored)?stored:[]).forEach(put);(ls||[]).forEach(put);ARCH.forEach(put);
-    ARCH=[...m.values()];ADB.hidx=(await idbGet('histidx'))||{};
+    ARCH=[...m.values()];dropDeleted();ADB.hidx=(await idbGet('histidx'))||{};
     await idbSet('arch',ARCH);ADB.ok=true;ARCH.forEach(a=>ADB.pers.set(a.id,a));
     try{localStorage.removeItem(AKEY);}catch(e){}
   }catch(e){ADB.ok=false;console.warn('IndexedDB nedostupná – archiv zůstává v localStorage',e);ARCH.forEach(a=>ADB.pers.set(a.id,a));}
@@ -3460,6 +3463,17 @@ ARCH_READY.then(function(){if(EMB)return;const MID='m1795880707219',J=x=>JSON.st
   if(a&&fix(a.state)){a.savedAt=Date.now();ch=true;}
   if(S.archId===MID&&fix(S)){ch=true;}
   if(ch){try{saveArch();save();}catch(e){}}});
+/* oprava: ukázkový zápas se po smazání vracel jako nový zápas a jeho hráči zůstali v sestavách */
+ARCH_READY.then(function(){if(EMB)return;let ch=false;
+  ARCH.filter(a=>!isDemo(a.id)&&!isPrep(a)&&isDemoState(a.state)).forEach(a=>{delMark(a.id);ch=true;});
+  if(dropDeleted())ch=true;
+  ARCH.forEach(a=>{if(isPrep(a)&&a.state&&scrubDemoLineup(a.state)){a.savedAt=Date.now();ch=true;}});
+  let sc=false;if(!S.events.length&&scrubDemoLineup(S))sc=true;
+  if(S.events.length&&isDemoState(S)&&(!S.archId||!ARCH.some(a=>a.id===S.archId))){if(getStash())restoreStash();else{S.archId=null;newGame();}sc=true;}
+  if(S.club&&S.club.roster&&demoCnt(S.club.roster)>=10){S.club.roster=S.club.roster.filter(p=>!DEMO_NM.has(p.n+' '+p.name));sc=true;}
+  if(ch){try{saveArch();ARCH.filter(a=>isPrep(a)).forEach(a=>{try{clPush(a);}catch(e){}});}catch(e){}}
+  if(sc){try{save();renderAll();}catch(e){}}
+  if(ch||sc)setTimeout(()=>{try{renderArch();}catch(e){}},0);});
 /* převod starších zápasů: v soupisce zápasu jen hráči, kteří nastoupili */
 ARCH_READY.then(function(){if(EMB)return;let ch=false;ARCH.forEach(a=>{if(a.state&&trimDressed(a.state))ch=true;}); // savedAt se nemění – úprava nesmí přebít novější verzi v cloudu
   if(S.events.length&&!S.dressV&&overInfo(S)&&trimDressed(S,true)){ch=true;S.savedSig=stateSig();try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
@@ -3470,7 +3484,26 @@ ARCH_READY.then(function(){if(EMB)return;let ch=false;const J=x=>JSON.stringify(
     if(S.so&&S.so.att&&S.so.att.length&&a.state.so&&J(a.state.so)===J(S.so)){delete S.so;ch=true;}
     if(S.vid&&a.state.vid&&J(a.state.vid)===J(S.vid)&&((S.vid.pts||[]).length||S.vid.link)){delete S.vid;ch=true;}});
   if(ch){try{save();}catch(e){}}});
-function saveArch(){if(EMB)return true;
+/* smazané zápasy si pamatujeme, aby je nevrátilo jiné otevřené okno, záloha ani cloud */
+const DKEY='hokej-dels';
+function delsGet(){try{return JSON.parse(localStorage.getItem(DKEY)||'{}')||{}}catch(e){return{}}}
+function delMark(id){const d=delsGet();d[id]=Date.now();try{localStorage.setItem(DKEY,JSON.stringify(d))}catch(e){}}
+function delUnmark(id){const d=delsGet();if(d[id]){delete d[id];try{localStorage.setItem(DKEY,JSON.stringify(d))}catch(e){}}}
+function dropDeleted(){const d=delsGet();if(!Object.keys(d).length)return false;const n=ARCH.length;ARCH=ARCH.filter(a=>!d[a.id]);return ARCH.length!==n;}
+window.addEventListener('storage',e=>{if(e.key===DKEY&&dropDeleted()){try{renderArch();}catch(x){}}});
+// poznání ukázkového zápasu i podle obsahu (starší kopie neměly značku)
+const DEMO_NM=new Set(['9 Tomáš Novák','11 Jakub Svoboda','13 Petr Dvořák','15 Martin Černý','16 Lukáš Procházka','18 Ondřej Kučera','19 Jan Veselý','21 Filip Horák','23 David Němec','24 Adam Marek','26 Michal Pospíšil','28 Vojtěch Hájek','29 Daniel Jelínek','2 Radek Král','4 Pavel Růžička','5 Marek Beneš','6 Josef Fiala','7 Karel Sedláček','44 Roman Doležal','55 Libor Zeman','30 Matěj Kolář','31 Šimon Navrátil']);
+const demoCnt=ros=>(ros||[]).filter(p=>DEMO_NM.has(p.n+' '+p.name)).length;
+function isDemoState(st){if(!st)return false;if(st.demo)return true;return ['home','away'].some(t=>st[t]&&demoCnt(st[t].roster)>=10);}
+// sestava z posledního skutečného zápasu (pro opravu sestav po ukázkovém zápase)
+function realLineup(exceptId){const me=(S[S.my]||{}).name;const L=ARCH.filter(a=>a.id!==exceptId&&!isDemo(a.id)&&!isPrep(a)&&!isDemoState(a.state)).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.savedAt||0)-(a.savedAt||0));
+  const lm=L.find(a=>{try{return matchInfo(a.state).myName===me}catch(e){return false}})||L[0];
+  if(!lm)return{roster:clone((S.club&&S.club.roster)||[]).filter(p=>!DEMO_NM.has(p.n+' '+p.name)),lines:blankLines(),goalie:''};
+  const st=lm.state,t=st.my||'home';return{roster:clone(st[t].roster),lines:clone((st.lines||{})[t]||blankLines()),goalie:(st.goalie||{})[t]||''};}
+function scrubDemoLineup(st){const t=st.my||'home';if(demoCnt(st[t].roster)<10)return false;const r=realLineup();
+  st[t].roster=r.roster;st.lines=st.lines||{};st.lines[t]=r.lines;st.goalie=st.goalie||{};st.goalie[t]=r.goalie&&r.roster.some(p=>p.n===r.goalie)?r.goalie:'';st.onIce=st.onIce||{};st.onIce[t]=st.goalie[t]?[st.goalie[t]]:[];
+  const o=t==='home'?'away':'home';if(st[o]&&demoCnt(st[o].roster)>=3)st[o].roster=[];delete st.demo;return true;}
+function saveArch(){if(EMB)return true;dropDeleted();
   if(!ADB.ready){ARCH_READY.then(()=>saveArch());return true;} // zapíše se, jakmile je úložiště načtené
   if(ADB.ok){archHist();archWrite();bkSchedule();return true;}
   try{localStorage.setItem(AKEY,JSON.stringify(ARCH));bkSchedule();return true}catch(e){toast('Archiv se nepodařilo uložit – v prohlížeči je málo místa');return false}}
@@ -3565,7 +3598,10 @@ function renderArch(){
   document.querySelectorAll('[data-adel]').forEach(b=>b.onclick=()=>{
     if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Smazat?';setTimeout(()=>{if(b.isConnected){b.classList.remove('arm');b.textContent='✕';}},3000);return;}
     if(CL.canW===false&&CL.cloud[b.dataset.adel]){toast('V režimu prohlížení nejde mazat sdílené zápasy');return;}
-    clDelete(b.dataset.adel);ARCH=ARCH.filter(x=>x.id!==b.dataset.adel);if(S.archId===b.dataset.adel){S.archId=null;S.dirty=true;save();}saveArch();renderArch();toast('Zápas smazán z archivu');});
+    const id=b.dataset.adel,open=S.archId===id;clDelete(id);delMark(id);ARCH=ARCH.filter(x=>x.id!==id);saveArch();
+    // smazaný otevřený zápas se nesmí znovu uložit (dřív ho automatické ukládání vrátilo jako nový zápas)
+    if(open){if(getStash())restoreStash();else{S.archId=null;newGame();}}
+    renderArch();toast('Zápas smazán z archivu');});
   renderSeason(list.filter(x=>!isPrep(x.a)));
 }
 let SEAM='b';
@@ -3629,7 +3665,7 @@ function demoMatch(seed){
     ['19','Jan Veselý','F'],['21','Filip Horák','F'],['23','David Němec','F'],['24','Adam Marek','F'],['26','Michal Pospíšil','F'],['28','Vojtěch Hájek','F'],['29','Daniel Jelínek','F'],
     ['2','Radek Král','D'],['4','Pavel Růžička','D'],['5','Marek Beneš','D'],['6','Josef Fiala','D'],['7','Karel Sedláček','D'],['44','Roman Doležal','D'],['55','Libor Zeman','D'],
     ['30','Matěj Kolář','G'],['31','Šimon Navrátil','G']];
-  st.home={name:'HC Slavia Praha',color:'#d7141a',roster:RO.map(([n,name,pos])=>({n,name,pos}))};
+  st.demo=1;st.home={name:'HC Slavia Praha',color:'#d7141a',roster:RO.map(([n,name,pos])=>({n,name,pos}))};
   st.away={name:'HC Orli',color:'#6b7280',roster:[]};
   st.mode='one';st.my='home';st.side1='L';st.shotLoc=true;st.goalie={home:'30',away:''};
   st.lines.home={F:[['11','9','13'],['16','15','18'],['21','19','23'],['26','24','28']],D:[['2','4'],['5','6'],['7','44']],
@@ -4144,6 +4180,7 @@ function clQueue(fn){CL.busy++;clStatus();CL.q=CL.q.then(fn).catch(e=>{
     else if(e&&e.code==='revoked'){CL.state='off';}
   }).finally(()=>{CL.busy--;clStatus();if($('#v-arch').classList.contains('on')||$('#v-season').classList.contains('on'))renderArch();});return CL.q;}
 function clPull(id,meta){
+  if(delsGet()[id]){if(CL.canW!==false&&CL.cloud[id])clDelete(id);return;}
   const loc=ARCH.find(a=>a.id===id);if(loc&&loc.savedAt>=(meta.savedAt||0))return;
   clQueue(async()=>{
     const parts=[];for(let i=0;i<(meta.parts||0);i++){const sn=await CL.db.doc(`matches/${id}/parts/${i}`).get();if(!sn.exists)return;const d=sn.data();parts.push(String(d.d||''));}
@@ -4328,7 +4365,7 @@ async function histOpen(id){if(!ADB.ok)return;let L=[];try{L=(await idbGet('hist
   $('#hX').onclick=closeSheet;$('#hB').onclick=histAllOpen;
   document.querySelectorAll('[data-hr]').forEach(b=>b.onclick=()=>{if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Opravdu obnovit?';setTimeout(()=>{b.classList.remove('arm');b.textContent='Obnovit';},3000);return;}
     histRestore(id,L[+b.dataset.hr]);});}
-function histRestore(id,v){if(!v)return;
+function histRestore(id,v){if(!v)return;delUnmark(id);
   const cur=ARCH.find(a=>a.id===id);if(cur)histAdd(cur,'restore');
   if(S.archId===id&&(stateSig()!==S.savedSig||S.clock.running))histAdd({id,savedAt:Date.now(),date:S.date,note:S.note,state:snapshot()},'mine');
   const entry={id,date:v.date||'',note:v.note||'',savedAt:Date.now(),state:clone(v.state)};
@@ -4393,7 +4430,7 @@ async function bkRestore(silent){
         if(!ADB.ok)localStorage.setItem(AKEY,d.arch||'[]');
         d.stash?localStorage.setItem(SKEY,d.stash):localStorage.removeItem(SKEY);
         localStorage.setItem('hokej-bk-at',String(m.savedAt));localStorage.setItem('hokej-bk-sync',String(m.savedAt));}catch(e){}
-    ARCH=(()=>{try{return JSON.parse(d.arch||'[]')}catch(e){return[]}})();if(ADB.ok)saveArch();
+    ARCH=(()=>{try{return JSON.parse(d.arch||'[]')}catch(e){return[]}})();dropDeleted();if(ADB.ok)saveArch();
     S=load();attachClub();Object.keys(d).forEach(k=>{const SZ=200000,js=d[k];for(let i=0;i*SZ<js.length;i++)BK.sent[k+i]=js.slice(i*SZ,(i+1)*SZ);});
     try{flush();}catch(e){}
     renderAll();renderArch();renderStashBtn();bkUI();
@@ -5637,7 +5674,7 @@ function restore(txt){
   let d;try{d=JSON.parse(txt);}catch(e){toast('Soubor není platná záloha');return;}
   const arr=Array.isArray(d)?d:d&&d.archive;
   if(!Array.isArray(arr)||!arr.every(a=>a&&a.id&&a.state&&Array.isArray(a.state.events))){toast('Soubor není platná záloha');return;}
-  let add=0,upd=0;arr.forEach(a=>{const i=ARCH.findIndex(x=>x.id===a.id);if(i<0){ARCH.push(a);add++;}else{ARCH[i]=a;upd++;}});
+  let add=0,upd=0;arr.forEach(a=>{delUnmark(a.id);const i=ARCH.findIndex(x=>x.id===a.id);if(i<0){ARCH.push(a);add++;}else{ARCH[i]=a;upd++;}});
   saveArch();renderArch();clPushPending();toast(`Obnoveno: ${add} nových${upd?', '+upd+' aktualizováno':''}`);
 }
 $('#bkLoad').onclick=()=>$('#bkFile').click();
