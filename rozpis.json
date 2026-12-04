@@ -382,7 +382,10 @@
    "no": "3212",
    "home": "HC Slavia Praha",
    "away": "HC RT TORAX PORUBA 2011",
-   "st": "Připraveno",
+   "score": [
+    3,
+    0
+   ],
    "venue": "Praha, Zimní stadion Eden"
   },
   {
@@ -584,5 +587,5 @@
    "venue": "Praha, Zimní stadion Eden"
   }
  ],
- "updated": "2026-11-30T11:26:22Z"
+ "updated": "2026-12-04T22:09:34Z"
 }
