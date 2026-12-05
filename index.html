@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-12-05 11:23";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-12-05 11:30";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -720,7 +720,10 @@ body{padding-bottom:calc(var(--navh,74px) + 14px)}
 .brow{display:flex;gap:6px;align-items:center;margin-top:6px;min-height:26px}
 .brow .periods{margin:0;flex:none}
 .pb{width:34px;padding:3px 0;font-size:15px}
-.brow .penbar{margin:0;flex:1;justify-content:flex-end;flex-wrap:nowrap;overflow:hidden;font-size:12px;gap:4px}
+.brow{flex-wrap:wrap;row-gap:5px}
+.brow .penbar{margin:0;flex:1 0 auto;justify-content:flex-end;flex-wrap:wrap;font-size:12px;gap:4px;max-width:100%}
+.brow .pit,.brow .pst{flex:none}
+.pit i{box-shadow:0 0 0 1px #ffffff59}
 .brow .pst,.brow .pit{padding:3px 7px;white-space:nowrap}
 .pad{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px}
 .pk{position:relative;height:42px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);font-weight:600;font-size:13px;padding:0 3px;line-height:1.1}
