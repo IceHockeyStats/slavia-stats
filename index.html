@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-12-05 11:39";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-12-05 23:35";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -1477,7 +1477,7 @@ if(s.home.name==='Domácí'&&s.home.color==='#e5484d'){s.home.name='HC Slavia Pr
 if(s.away.name==='Hosté'&&s.away.color==='#3e8cff'){s.away.name='Soupeř';s.away.color='#6b7280';}TEAMS.forEach(t=>{['onIce','toi','shifts','lines','cur'].forEach(k=>{if(!s[k]||!s[k][t])s[k]=Object.assign(defState()[k],s[k]||{});});});return s;}}catch(e){}
   return defState();
 }
-function save(){syncShifts();try{localStorage.setItem(KEY,JSON.stringify(S));if(S.club&&!EMB)localStorage.setItem(CKEY,JSON.stringify({roster:S.club.roster}))}catch(e){}bkSchedule();asSchedule();}
+function save(){ADVV++;syncShifts();try{localStorage.setItem(KEY,JSON.stringify(S));if(S.club&&!EMB)localStorage.setItem(CKEY,JSON.stringify({roster:S.club.roster}))}catch(e){}bkSchedule();asSchedule();}
 /* ---------- automatické ukládání rozehraného zápasu do archivu a cloudu ---------- */
 var AS={t:null,last:0};
 function asSchedule(force){
@@ -2202,6 +2202,7 @@ function anaMatches(scope){
   if(scope==='anam')return [{id:S.archId||'cur',date:S.date,state:snapshot()}];
   const me=S[S.my].name;let L=ARCH.filter(a=>!isDemo(a.id)&&!isPrep(a)&&a.state&&(a.state.events||[]).length&&(()=>{try{return matchInfo(a.state).myName===me}catch(e){return false}})())
     .sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+  if(S.archId&&!EMB)L=L.map(a=>a.id===S.archId?{...a,state:S}:a); // otevřený zápas vždy v aktuální podobě
   if(ANA.per!=='all')L=L.slice(-(+ANA.per));return L;}
 /* --- malé grafy (SVG, šířka 360 – škáluje se) --- */
 function cHBar(list,fmt,col,opt){opt=opt||{};const mx=Math.max(...list.map(r=>Math.abs(r.v)||0),0.0001),W=360,rh=25,H=list.length*rh+4,x0=opt.lw||130;
@@ -3574,7 +3575,7 @@ function adoptPrep(entry){if(isPrep(entry))return entry;const tw=prepTwin(entry)
   ARCH=ARCH.filter(a=>a!==tw);const id=entry.id;entry.id=tw.id;if(!entry.state.sched&&tw.state.sched)entry.state.sched=tw.state.sched;
   if(id!==tw.id&&ARCH.some(a=>a.id===id)){ARCH=ARCH.filter(a=>a.id!==id||a===entry);delMark(id);}
   return entry;}
-function saveArch(){if(EMB)return true;dropDeleted();XGM=null;
+function saveArch(){if(EMB)return true;ADVV++;dropDeleted();XGM=null;
   if(!ADB.ready){ARCH_READY.then(()=>saveArch());return true;} // zapíše se, jakmile je úložiště načtené
   if(ADB.ok){archHist();archWrite();bkSchedule();return true;}
   try{localStorage.setItem(AKEY,JSON.stringify(ARCH));bkSchedule();return true}catch(e){toast('Archiv se nepodařilo uložit – v prohlížeči je málo místa');return false}}
@@ -3935,8 +3936,8 @@ function xgMap(){const str=sim().str,T=e=>absT(e.per,e.tt!=null?e.tt:e.time);
     const sit=str[e.id];if(reb)v*=2.2;if(sit==='PP')v*=1.3;else if(sit==='SH')v*=.9;
     B[e.id]=Math.min(.95,v);M[e.id]=xgFinal(B[e.id],e);C[e.id]={reb,sit};});
   M._ctx=C;M._avg=avg;M._base=B;return M;}
-const ADVC=new WeakMap();
-function advMatch(st){if(ADVC.has(st))return ADVC.get(st);const r=withState(st,()=>{
+const ADVC=new WeakMap();let ADVV=0; // verze dat – při každé úpravě se mezipaměť výpočtů zahodí
+function advMatch(st){const c=ADVC.get(st);if(c&&c.v===ADVV)return c.r;const r=withState(st,()=>{
   const R=calc(),my=S.my,o=other(my),str=R.str,P={},pos=n=>(pInfo(my,n)||{}).pos;
   const sk=S[my].roster.filter(p=>p.pos!=='G').map(p=>p.n);
   const blank=()=>({toi:0,sh:0,G:0,A1:0,A2:0,S:0,att:0,ixG:0,slot:0,ixN:0,onCF:0,onCA:0,onSF:0,onSA:0,onGF:0,onGA:0,onxGF:0,onxGA:0,onGFall:0,
@@ -3984,7 +3985,7 @@ function advMatch(st){if(ADVC.has(st))return ADVC.get(st);const r=withState(st,(
     const d=diffAt(absT(e.per,t)-(e.type==='goal'?.01:0)),k=stK(d);
     ice.forEach(n=>{const p=P[n];if(us){p.onCF++;p.onxGF+=x;if(sog)p.onSF++;if(e.type==='goal')p.onGF++;p.ss[k].CF++;}else{p.onCA++;p.onxGA+=x;if(sog)p.onSA++;if(e.type==='goal')p.onGA++;p.ss[k].CA++;}
       const s=shiftAt(n,e.per,t);if(s){const el=t-s.s,b=el<30?0:el<50?1:2;p.fat[b][us?'CF':'CA']++;}});});
-  return{P,T,date:S.date,res:matchInfo(S).res};});ADVC.set(st,r);return r;}
+  return{P,T,date:S.date,res:matchInfo(S).res};});ADVC.set(st,{v:ADVV,r});return r;}
 // součet přes vybrané zápasy
 function advSum(list){const P={},T={CF:0,CA:0,xGF:0,xGA:0,SF:0,SA:0,GF:0,GA:0};
   const add=(a,b)=>{for(const k in b){const v=b[k];if(typeof v==='number')a[k]=(a[k]||0)+v;else if(Array.isArray(v)){a[k]=a[k]||v.map(()=>({}));v.forEach((x,i)=>add(a[k][i],x));}else if(v&&typeof v==='object'){a[k]=a[k]||{};add(a[k],v);}}};
