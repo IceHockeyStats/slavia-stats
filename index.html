@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-12-05 11:08";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-12-05 11:23";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -752,7 +752,7 @@ body{padding-bottom:calc(var(--navh,74px) + 14px)}
 .ch b{font-family:var(--fc);font-size:21px}
 .ch em{font-style:normal;font-size:10px;color:var(--mut);font-variant-numeric:tabular-nums;margin-top:3px}
 .ch.on{background:var(--c);border-color:transparent;color:var(--ct,#fff)}
-.ch.on em{color:#fffe}
+.ch.on em{color:var(--ct,#fff);opacity:.8}
 .ch.e{opacity:.3;border-style:dashed;pointer-events:none}
 .ch:active,.ll:active{transform:scale(.95)}
 .ext{display:flex;gap:4px;overflow-x:auto;margin-top:2px;align-items:center}
@@ -1803,6 +1803,11 @@ function commit(){
 
 /* ---------- sheet / toast ---------- */
 // barva textu na týmové barvě (bílý dres → tmavý text)
+// barva týmu jako text na tmavém pozadí: příliš tmavé barvy zesvětlíme, aby byly čitelné
+function rdC(c){const m=String(c||'').trim().match(/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i);if(!m)return c;let h=m[1];if(h.length===3)h=h.replace(/./g,x=>x+x);
+  let r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);const L=()=>(.2126*r+.7152*g+.0722*b)/255;
+  let k=0;while(L()<.42&&k<12){r+=(255-r)*.18;g+=(255-g)*.18;b+=(255-b)*.18;k++;}
+  return '#'+[r,g,b].map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');}
 function ctx(c){const m=String(c||'').trim().match(/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i);if(!m)return '#fff';let h=m[1];if(h.length===3)h=h.replace(/./g,x=>x+x);
   const L=[0,2,4].map(i=>{const v=parseInt(h.substr(i,2),16)/255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);});
   return (.2126*L[0]+.7152*L[1]+.0722*L[2])>.45?'#111':'#fff';}
@@ -1997,7 +2002,7 @@ function evText(e){
 function applyColors(){document.documentElement.style.setProperty('--home',S.home.color);document.documentElement.style.setProperty('--away',S.away.color);}
 function renderBoard(T){
   const sn=x=>x.replace(/^(HC|HK|SK|TJ|HSC)\s+/i,'');$('#hN').innerHTML=tlgT(S,'home','b')+'<span class="nt">'+esc(sn(S.home.name))+'</span>';$('#aN').innerHTML=tlgT(S,'away','b')+'<span class="nt">'+esc(sn(S.away.name))+'</span>';
-  $('#hN').style.color=S.home.color;$('#aN').style.color=S.away.color;
+  $('#hN').style.color=rdC(S.home.color);$('#aN').style.color=rdC(S.away.color);
   const F2=fsc(T);$('#hS').textContent=F2.home;$('#aS').textContent=F2.away;
   $('#hSog').textContent='Střely '+T.home.SOG;$('#aSog').textContent='Střely '+T.away.SOG;
 }
@@ -2704,11 +2709,11 @@ function renderFo(R){
     if(foPl){win?pw++:plo++;const z=zoneFor(e,my);if(z)pz[z][win?'W':'L']++;}
     if(e.spot!=null){const sp=e.ms==='L'?e.spot:8-e.spot,c=cnt[sp]||(cnt[sp]={W:0,L:0});win?c.W++:c.L++;}});
   if(foPl){
-    $('#foT').innerHTML=`<tr><th style="color:${S[my].color}">${esc(pLbl(my,foPl,1))}</th><th></th><th>Úspěšnost</th></tr>`+
+    $('#foT').innerHTML=`<tr><th style="color:${rdC(S[my].color)}">${esc(pLbl(my,foPl,1))}</th><th></th><th>Úspěšnost</th></tr>`+
       ['O','N','D'].map(z=>`<tr><td>${pz[z].W}–${pz[z].L}</td><td>${ZONE_L[z]} pásmo</td><td>${pc(pz[z].W,pz[z].L)}</td></tr>`).join('')+
       `<tr><td>${pw}–${plo}</td><td>Celkem</td><td>${pc(pw,plo)}</td></tr>`;
   }else{
-  $('#foT').innerHTML=`<tr><th style="color:${S.home.color}">${esc(S.home.name)}</th><th></th><th style="color:${S.away.color}">${esc(S.away.name)}</th></tr>`+
+  $('#foT').innerHTML=`<tr><th style="color:${rdC(S.home.color)}">${esc(S.home.name)}</th><th></th><th style="color:${rdC(S.away.color)}">${esc(S.away.name)}</th></tr>`+
     ['O','N','D'].map(z=>`<tr><td>${h.FOZ[z].W}–${h.FOZ[z].L} <small style="color:var(--mut)">${pc(h.FOZ[z].W,h.FOZ[z].L)}</small></td><td>${ZONE_L[z]} pásmo</td><td>${a.FOZ[z].W}–${a.FOZ[z].L} <small style="color:var(--mut)">${pc(a.FOZ[z].W,a.FOZ[z].L)}</small></td></tr>`).join('')+
     `<tr><td>${h.FOW}–${a.FOW} <small style="color:var(--mut)">${pc(h.FOW,a.FOW)}</small></td><td>Celkem</td><td>${a.FOW}–${h.FOW} <small style="color:var(--mut)">${pc(a.FOW,h.FOW)}</small></td></tr>`;}
   const M=foMatrix(my,foPl||null),shd=M.SH.D;
@@ -2825,12 +2830,12 @@ function renderStats(R){
     ['Góly v oslabení',h.SHG,a.SHG]
   ];
   if(S.mode==='one'){const i=other(S.my)==='home'?1:2;rows.forEach(r=>{if(['Hity'].includes(r[0])){r[i]='–';r[3]=r[4]=0;}});}
-  $('#cmp').innerHTML=`<tr><th style="color:${S.home.color}">${esc(S.home.name)}</th><th></th><th style="color:${S.away.color}">${esc(S.away.name)}</th></tr>`+
+  $('#cmp').innerHTML=`<tr><th style="color:${rdC(S.home.color)}">${esc(S.home.name)}</th><th></th><th style="color:${rdC(S.away.color)}">${esc(S.away.name)}</th></tr>`+
    rows.map(r=>{const x=r[3]??+r[1],y=r[4]??+r[2],s=x+y,w=s?100*x/s:50;
      return `<tr><td>${r[1]}</td><td>${r[0]}<div class="bar" style="--c1:${S.home.color};--c2:${S.away.color}"><i style="width:${w}%"></i></div></td><td>${r[2]}</td></tr>`}).join('');
   const pers=[1,2,3].concat(S.events.some(e=>e.per===4)||S.period===4?[4]:[]);
   $('#perT').innerHTML=`<tr><th class="l">Tým</th>${pers.map(p=>`<th>${p<4?p+'.':'P'}</th>`).join('')}<th>Celkem</th></tr>`+
-   TEAMS.map(t=>`<tr><td class="l" style="color:${S[t].color};font-weight:600">${esc(S[t].name)}</td>${pers.map(p=>`<td>${T[t].byP[p].G} <small style="color:var(--mut)">(${T[t].byP[p].S})</small></td>`).join('')}<td><b>${T[t].G}</b> <small style="color:var(--mut)">(${T[t].SOG})</small></td></tr>`).join('');
+   TEAMS.map(t=>`<tr><td class="l" style="color:${rdC(S[t].color)};font-weight:600">${esc(S[t].name)}</td>${pers.map(p=>`<td>${T[t].byP[p].G} <small style="color:var(--mut)">(${T[t].byP[p].S})</small></td>`).join('')}<td><b>${T[t].G}</b> <small style="color:var(--mut)">(${T[t].SOG})</small></td></tr>`).join('');
   renderMap();
   const g=TEAMS.flatMap(t=>Object.values(GK[t]).map(x=>({...x,t})));
   $('#gkT').innerHTML=g.length?`<tr><th class="l">Brankář</th><th>Střely</th><th>Góly</th><th>Zákroky</th><th>Úsp.</th></tr>`+
