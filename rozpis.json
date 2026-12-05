@@ -396,7 +396,10 @@
    "no": "3219",
    "home": "HC Slavia Praha",
    "away": "HC KOMETA BRNO",
-   "st": "Připraveno",
+   "score": [
+    1,
+    4
+   ],
    "venue": "Praha, Zimní stadion Eden"
   },
   {
@@ -587,5 +590,5 @@
    "venue": "Praha, Zimní stadion Eden"
   }
  ],
- "updated": "2026-12-04T22:09:34Z"
+ "updated": "2026-12-05T17:07:42Z"
 }
