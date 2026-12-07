@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-12-05 23:35";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-12-07 11:33";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -438,6 +438,13 @@ a.btn:not(.pri){color:var(--txt)}
 .vsht .rzf{flex-wrap:wrap}.vsht .rzf button{white-space:nowrap;padding:5px 9px}
 .evtg{color:var(--mut);font-weight:500}
 @media(min-width:601px){.vsht .vtagg{grid-template-columns:repeat(4,1fr)}}
+
+.vstep{font-size:11.5px!important;color:var(--mut)!important;min-width:0!important;padding-left:7px!important;padding-right:7px!important}
+
+@media(max-width:600px){#vidv .vctl{flex-wrap:wrap;row-gap:5px}
+ #vidv .vctl button{flex:1 1 calc((100% - 24px)/7);height:38px}
+ #vidv .vctl #vCut,#vidv .vctl #vClip,#vidv .vctl #vFs,#vidv .vctl #vSht,#vidv .vctl #vTag{flex:1 1 calc((100% - 16px)/5)}
+ #vidv .vctl #vCut{font-size:13px}}
 </style>
 <style>
 :root{--fc:"Roboto Condensed","Arial Narrow",sans-serif;
@@ -4544,7 +4551,11 @@ function bkUI(){
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&BK.ready&&BK.t){clearTimeout(BK.t);BK.t=null;bkWrite();}});
 
 /* ================= VIDEO: přehrávání akcí ze zápasu ================= */
-const VID={url:null,remote:false,link:'',cors:null,name:'',idx:-1,list:[],cut:false,selMode:false,sel:new Map(),f:{type:'att',team:'',pl:'',plOn:false,per:'',sit:''},rate:1};
+const VSTEPS=[1,2,3,5,10,15,30];
+function vStepNext(){const i=VSTEPS.indexOf(VID.step);VID.step=VSTEPS[(i+1)%VSTEPS.length];try{localStorage.setItem('hokej-vstep',VID.step)}catch(e){}
+  ['vBack','fsB'].forEach(id=>{const b=$('#'+id);if(b)b.textContent='−'+VID.step;});['vFwd','fsF'].forEach(id=>{const b=$('#'+id);if(b)b.textContent='+'+VID.step;});['vStep','fsS'].forEach(id=>{const b=$('#'+id);if(b)b.textContent=VID.step+' s';});
+  const b=$('#vBack'),f=$('#vFwd');if(b)b.title=`Zpět o ${VID.step} s (←, Shift+← 1 s, Alt+← 0,1 s)`;if(f)f.title=`Dopředu o ${VID.step} s (→, Shift+→ 1 s, Alt+→ 0,1 s)`;toast('Posun videa: '+VID.step+' s');}
+const VID={step:(()=>{try{const v=+localStorage.getItem('hokej-vstep');return VSTEPS.includes(v)?v:5}catch(e){return 5}})(),url:null,remote:false,link:'',cors:null,name:'',idx:-1,list:[],cut:false,selMode:false,sel:new Map(),f:{type:'att',team:'',pl:'',plOn:false,per:'',sit:''},rate:1};
 const vEl=()=>$('#vVideo');
 const VPOST=4; // sekund po akci v režimu sestřihu
 function vState(){if(!S.vid)S.vid={pts:[],pre:5};if(!S.vid.pts)S.vid.pts=[];if(S.vid.pre==null)S.vid.pre=5;return S.vid;}
@@ -4671,7 +4682,7 @@ function openVideo(pre){
         `<div class="vempty"><div style="font-size:42px">🎬</div><b>${canLink?'Vyber video zápasu':'Video k tomuto zápasu zatím není nahrané'}</b><small>${canLink?'Vlož odkaz z Dropboxu – pak se video přehraje všem bez stahování. Nebo vyber soubor z tohoto zařízení.':'Až správce přidá odkaz, přehraje se tady. Máš-li video staženo, můžeš vybrat soubor.'}${S.vid.name?`<br>Naposledy: ${esc(S.vid.name)}`:''}</small>
           ${canLink?'<button class="btn pri" id="vLinkB2">🔗 Vložit odkaz z Dropboxu</button>':''}<label class="btn ${canLink?'':'pri'}">Vybrat soubor<input type="file" id="vFile2" accept="video/*,.mp4,.mov,.m4v,.mkv,.webm" hidden></label></div>`}</div>
       <div class="vctl">
-        <button id="vPrev" title="Předchozí akce (↑)">◀◀</button><button id="vBack" title="−5 s (←)">−5</button><button id="vPlay" title="Pauza (mezerník)">▶︎❚❚</button><button id="vFwd" title="+5 s (→)">+5</button><button id="vNext" title="Další akce (↓)">▶▶</button>
+        <button id="vPrev" title="Předchozí akce (↑)">◀◀</button><button id="vBack" title="Zpět o ${VID.step} s (←, Shift+← 1 s, Alt+← 0,1 s)">−${VID.step}</button><button id="vPlay" title="Pauza (mezerník)">▶︎❚❚</button><button id="vFwd" title="Dopředu o ${VID.step} s (→, Shift+→ 1 s, Alt+→ 0,1 s)">+${VID.step}</button><button id="vStep" class="vstep" title="Délka posunu – klepnutím změníš">${VID.step} s</button><button id="vNext" title="Další akce (↓)">▶▶</button>
         <button id="vRate" title="Rychlost (, .)">${VID.rate}×</button><button id="vCut" class="${VID.cut?'on':''}" title="Přehrát vybrané akce za sebou">Sestřih</button><button id="vClip" title="Vystřihnout a poslat">✂️</button><button id="vFs" title="Celá obrazovka (F)">⛶</button>${vTagCan()?`<button id="vSht" class="${VID.sht?'on':''}" title="Doplnit štítky ke střelám (xG)">🎯</button>`:''}${vTagCan()?`<button id="vTag" class="${VID.tag?'on':''}" title="Značkovat zisky, ztráty a vstupy do pásma">🏷️</button>`:''}
       </div>
       <div id="vMark"></div><div id="vTagBar"></div><div id="vShtBar"></div>
@@ -4703,7 +4714,7 @@ function openVideo(pre){
       v.onerror=()=>{if(v.hasAttribute('crossorigin')){VID.cors=false;const t=v.currentTime;v.removeAttribute('crossorigin');v.src=VID.url;v.load();}
         else toast('Video z odkazu se nepodařilo načíst – zkontroluj, že je odkaz sdílený pro kohokoli');};}}
   const sk=d=>{if(v)v.currentTime=Math.max(0,v.currentTime+d);};
-  $('#vBack').onclick=()=>sk(-5);$('#vFwd').onclick=()=>sk(5);
+  $('#vBack').onclick=()=>sk(-VID.step);$('#vFwd').onclick=()=>sk(VID.step);$('#vStep').onclick=()=>vStepNext();
   $('#vPlay').onclick=()=>{if(v)v.paused?v.play():v.pause();};
   $('#vPrev').onclick=()=>vGo(VID.idx-1);$('#vNext').onclick=()=>vGo(VID.idx+1);
   $('#vFs')&&($('#vFs').onclick=()=>vFs(true));
@@ -5150,11 +5161,11 @@ function vFsWake(){const b=$('#vFsBar');if(!b)return;b.classList.add('show');cle
 function vFsBar(){const b=$('#vFsBar'),v=vEl();if(!b||!v)return;const M=VID.mark||{},f=t=>t==null?'–:––':mmss(t),ok=M.a!=null&&M.b!=null&&M.b>M.a;
   const cur=VID.list&&VID.list[VID.idx];
   b.innerHTML=`<div class="vfsl">${cur?`<span>${PER_LABEL[cur.per]} ${mmss(cur.time)} · ${cur.html.replace(/<small>.*?<\/small>/g,'').replace(/<[^>]+>/g,'')}</span>`:''}<button id="fsX" title="Zavřít celou obrazovku (Esc)">✕</button></div>
-   <div class="vfsr"><button id="fsPrev" title="Předchozí akce">◀◀</button><button id="fsB">−5</button><button id="fsP" class="big">${v.paused?'▶︎':'❚❚'}</button><button id="fsF">+5</button><button id="fsNext" title="Další akce">▶▶</button><button id="fsR">${VID.rate}×</button>
+   <div class="vfsr"><button id="fsPrev" title="Předchozí akce">◀◀</button><button id="fsB">−${VID.step}</button><button id="fsP" class="big">${v.paused?'▶︎':'❚❚'}</button><button id="fsF">+${VID.step}</button><button id="fsS" class="vstep">${VID.step} s</button><button id="fsNext" title="Další akce">▶▶</button><button id="fsR">${VID.rate}×</button>
    ${VID.tag?TAGS.map((t,i)=>`<button data-fstg="${i}" title="${t.l} (${i+1})">${t.ic}</button>`).join(''):''}<span class="vfsg"></span><button id="fsA" class="${M.a!=null?'on':''}">⟦ ${f(M.a)}</button><button id="fsE" class="${M.b!=null?'on':''}">${f(M.b)} ⟧</button><button id="fsC" class="cut" ${ok?'':'disabled'}>✂️${ok?' '+mmss(M.b-M.a):''}</button></div>`;
   const mk=()=>{if(!VID.mark)VID.mark={a:null,b:null};return VID.mark;};
   $('#fsX').onclick=()=>vFs(false);$('#fsPrev').onclick=()=>{vGo(VID.idx-1);vFsBar();};$('#fsNext').onclick=()=>{vGo(VID.idx+1);vFsBar();};
-  $('#fsB').onclick=()=>{v.currentTime=Math.max(0,v.currentTime-5);};$('#fsF').onclick=()=>{v.currentTime+=5;};
+  $('#fsB').onclick=()=>{v.currentTime=Math.max(0,v.currentTime-VID.step);};$('#fsF').onclick=()=>{v.currentTime+=VID.step;};$('#fsS').onclick=()=>vStepNext();
   $('#fsP').onclick=()=>{v.paused?v.play():v.pause();};v.onplay=v.onpause=()=>{const p=$('#fsP');if(p)p.textContent=v.paused?'▶︎':'❚❚';};
   $('#fsR').onclick=()=>{VID.rate=VID.rate===1?.5:VID.rate===.5?.25:1;v.playbackRate=VID.rate;$('#fsR').textContent=VID.rate+'×';const r=$('#vRate');if(r)r.textContent=VID.rate+'×';};
   $('#fsA').onclick=()=>{const m=mk();m.a=v.currentTime;if(m.b!=null&&m.b<=m.a)m.b=null;vFsBar();};
@@ -5288,8 +5299,7 @@ document.addEventListener('keydown',ev=>{
   if(!document.body.classList.contains('vopen')||/INPUT|SELECT|TEXTAREA/.test(ev.target.tagName))return;
   const v=vEl();const k=ev.key;
   if(k===' '){ev.preventDefault();if(v)v.paused?v.play():v.pause();}
-  else if(k==='ArrowLeft'){ev.preventDefault();if(v)v.currentTime=Math.max(0,v.currentTime-3);}
-  else if(k==='ArrowRight'){ev.preventDefault();if(v)v.currentTime+=3;}
+  else if(k==='ArrowLeft'||k==='ArrowRight'){ev.preventDefault();if(v){const d=(ev.altKey?.1:ev.shiftKey?1:VID.step)*(k==='ArrowLeft'?-1:1);v.currentTime=Math.max(0,v.currentTime+d);}}
   else if(k==='ArrowUp'){ev.preventDefault();vGo(VID.idx-1);}
   else if(k==='ArrowDown'){ev.preventDefault();vGo(VID.idx+1);}
   else if(k===','){VID.rate=.5;if(v)v.playbackRate=.5;$('#vRate')&&($('#vRate').textContent='0.5×');}
