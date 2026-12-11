@@ -99,6 +99,10 @@ body.vopen{overflow:hidden}
 #vidv .vctl button.on{background:#d7141a;border-color:#d7141a}
 #vidv .vsync{margin:0 10px 10px;padding:10px;border:1px solid #2a2d35;border-radius:12px;background:#14161b;font-size:13px}
 #vidv .vsh small{color:#9aa0ab;display:block;margin-top:2px}
+#vidv .vauto{margin-top:8px;padding:9px;border-radius:10px;background:#16233a;border:1px solid #2f5ea3}#vidv .vauto .btn{width:100%}#vidv .vauto small{display:block;color:#9aa0ab;margin-top:5px}
+#vidv .vaprog{display:flex;gap:9px;align-items:center}#vidv .vaprog video{width:112px;height:63px;border-radius:6px;background:#000;flex:none;object-fit:cover}#vidv .vaprog>div{flex:1;min-width:0}#vidv .vaprog .btn{width:auto;margin-top:6px;padding:5px 12px}
+#vidv .vabar{height:6px;border-radius:3px;background:#2a2d35;margin:6px 0 4px;overflow:hidden}#vidv .vabar i{display:block;height:100%;width:0;background:#2f8cff;transition:width .3s}
+.vatab{width:100%;border-collapse:collapse;margin-top:8px}.vatab td,.vatab th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left;font-size:14px}.vatab th{font-size:12px;opacity:.7;font-weight:600}
 #vidv .vhow{color:#9aa0ab;margin-top:8px}#vidv .vhow select{background:#1b1d23;color:#fff;border:1px solid #2a2d35;border-radius:6px;padding:2px 4px}
 #vidv .vsb{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap}#vidv .vsb button{flex:1;padding:8px 6px;border-radius:9px;background:#23324a;border:1px solid #2f5ea3;color:#fff;font-weight:600;font-size:12.5px}
 #vidv .vpts{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}#vidv .vpts span{background:#1b1d23;border-radius:8px;padding:3px 4px 3px 8px;font-size:12px}
@@ -5274,19 +5278,135 @@ function vAddPt(per,g,label,k){
   P.push({per,g:Math.round(g*100)/100,v:Math.round(v.currentTime*100)/100,l:label,...(k?{k}:{})});S.vid.pts=P;
   vSave();vRenderList();vRenderSync();toast('Synchronizováno: '+label);
 }
+// ⚡ Automatická synchronizace videa: rytmus časomíry (S.rt – spuštění/zastavení) se přiloží na pohyb hráčů ve videu
+const VAUTO={run:false,stop:false};
+// úseky běžící časomíry v sekundách od prvního záznamu (úseky delší než 10 min = chyba v záznamu)
+function vaRuns(rt,W0,per){const out=[];let cur=null;
+  rt.forEach(r=>{if(per!=null&&r.per!==per)return;
+    if(r.r){cur=r;return;}
+    if(cur&&cur.per===r.per){const a=(cur.w-W0)/1000,b=(r.w-W0)/1000;if(b-a>0&&b-a<600)out.push([a,b]);cur=null;}});
+  return out;}
+function vaGauss(x,s){const R=Math.ceil(3*s),k=[];let K=0;for(let i=-R;i<=R;i++){const v=Math.exp(-.5*(i/s)*(i/s));k.push(v);K+=v;}
+  const n=x.length,y=new Float64Array(n);
+  for(let i=0;i<n;i++){let a=0;const j0=Math.max(-R,-i),j1=Math.min(R,n-1-i);for(let j=j0;j<=j1;j++)a+=x[i+j]*k[j+R];y[i]=a/K;}
+  return y;}
+function vaGrad(x){const n=x.length,y=new Float64Array(n);if(n<2)return y;
+  y[0]=x[1]-x[0];y[n-1]=x[n-1]-x[n-2];for(let i=1;i<n-1;i++)y[i]=(x[i+1]-x[i-1])/2;return y;}
+function vaStd(x){let m=0;for(const v of x)m+=v;m/=x.length;let s=0;for(const v of x)s+=(v-m)*(v-m);return Math.sqrt(s/x.length)||1;}
+function vaTpl(runs,off,hz,len){const t=new Float64Array(len);runs.forEach(([a,b])=>{const i0=Math.max(0,Math.floor((a-off)*hz)),i1=Math.min(len,Math.floor((b-off)*hz));for(let i=i0;i<i1;i++)t[i]=1;});return t;}
+// T,X: časy (s) a míra pohybu; dur: délka videa (s); rt: záznam časomíry → {per: video čas prvního spuštění třetiny}, jistota
+function vaSolve(T,X,dur,rt0){
+  const hz=5,sm=4,win=8,n=Math.floor(dur*hz);
+  const rt=rt0.slice().sort((a,b)=>a.w-b.w),W0=rt[0].w;
+  // pohyb na pravidelné mřížce 5 Hz (lineární interpolace)
+  const x=new Float64Array(n);let j=0;
+  for(let i=0;i<n;i++){const t=i/hz;while(j<T.length-1&&T[j+1]<=t)j++;
+    if(t<=T[0])x[i]=X[0];else if(j>=T.length-1)x[i]=X[T.length-1];else{const f=(t-T[j])/(T[j+1]-T[j]);x[i]=X[j]+f*(X[j+1]-X[j]);}}
+  const dx=vaGrad(vaGauss(x,sm)),sd=vaStd(dx);for(let i=0;i<n;i++)dx[i]/=sd;
+  const R=vaRuns(rt,W0);if(R.length<5)return null;
+  const L=Math.floor(R[R.length-1][1]*hz)+2*hz,dt=vaGrad(vaGauss(vaTpl(R,0,hz,L),sm));
+  const nz=[];for(let i=0;i<L;i++)if(Math.abs(dt[i])>1e-4)nz.push(i);
+  // globální posun: video_index = rel_index + K (řídká korelace hran)
+  const sc=new Float64Array(n+L);let bK=0,bS=-Infinity;
+  for(let K=-(L-1);K<n;K++){let s=0;for(const i of nz){const q=i+K;if(q>=0&&q<n)s+=dt[i]*dx[q];}sc[K+L-1]=s;if(s>bS){bS=s;bK=K;}}
+  let s2=-Infinity;for(let K=-(L-1);K<n;K++)if(Math.abs(K-bK)>50&&sc[K+L-1]>s2)s2=sc[K+L-1];
+  const conf=s2>0?bS/s2:9;
+  // zpřesnění po třetinách (±8 s); krátké třetiny (málo přerušení) jen podle globálního posunu
+  const res={};[...new Set(rt.map(r=>r.per))].sort((a,b)=>a-b).forEach(per=>{
+    const Rp=vaRuns(rt,W0,per);if(!Rp.length)return;
+    const st=rt.find(r=>r.per===per&&r.r);if(!st)return;const rel0=(st.w-W0)/1000;
+    const base=Math.round(rel0*hz)+bK;let bk=base;
+    if(Rp.length>=5){
+      const Lp=Math.floor((Rp[Rp.length-1][1]-rel0)*hz)+2*hz,d2=vaGrad(vaGauss(vaTpl(Rp,rel0,hz,Lp),sm));let bs=-Infinity;
+      for(let k=base-win*hz;k<=base+win*hz;k++){if(k<0)continue;const i1=Math.min(Lp,n-k);if(i1<=0)continue;
+        let s=0;for(let i=0;i<i1;i++)s+=d2[i]*dx[k+i];if(s>bs){bs=s;bk=k;}}}
+    const v=bk/hz;if(v>=0&&v<=dur)res[per]={v,g:+st.g||0};});
+  return{res,conf};}
+// míra pohybu hráčů mezi dvěma snímky 128×62 (šedé) – nejdřív se odečte posun kamery
+const VA_W=128,VA_H=62;
+function vaMotion(a,b){const W=VA_W,H=VA_H;let best=Infinity,bx=0,by=0;
+  for(let dy=-2;dy<=2;dy++)for(let dx=-5;dx<=5;dx++){ // hrubý posun kamery v polovičním rozlišení
+    const h=31-Math.abs(dy),w=64-Math.abs(dx),ya=Math.max(0,dy),xa=Math.max(0,dx),yb=Math.max(0,-dy),xb=Math.max(0,-dx);let s=0;
+    for(let y=0;y<h;y++){const ra=(2*(y+ya))*W,rb=(2*(y+yb))*W;for(let x=0;x<w;x++){const d=a[ra+2*(x+xa)]-b[rb+2*(x+xb)];s+=d<0?-d:d;}}
+    s/=h*w;if(s<best){best=s;bx=dx*2;by=dy*2;}}
+  const ya=Math.max(0,by),xa=Math.max(0,bx),yb=Math.max(0,-by),xb=Math.max(0,-bx),h=H-8-Math.abs(by),w=W-8-Math.abs(bx);let s=0;
+  for(let y=0;y<h;y++){const ra=(y+4+ya)*W,rb=(y+4+yb)*W;for(let x=0;x<w;x++){const d=a[ra+x+4+xa]-b[rb+x+4+xb];s+=d<0?-d:d;}}
+  return s/(h*w);}
+async function vAutoSync(){
+  if(VAUTO.run){VAUTO.stop=true;return;}
+  const rt=(S.rt||[]).filter(r=>r&&r.w);
+  if(rt.filter(r=>r.r).length<10){toast('Zápas nemá záznam časomíry – synchronizuj ručně');return;}
+  if(!VID.url){toast('Nejdřív vyber video');return;}
+  const box=$('#vAutoBox');if(!box)return;
+  VAUTO.run=true;VAUTO.stop=false;
+  box.innerHTML=`<div class="vaprog"><video id="vaV" muted playsinline preload="auto"></video><div><b id="vaT">Připravuji…</b><div class="vabar"><i id="vaP"></i></div>
+    <small>Video se rychle projede a porovná s časomírou. Nech okno otevřené a viditelné (pár minut).</small><button class="btn" id="vaStop">Zrušit</button></div></div>`;
+  $('#vaStop').onclick=()=>{VAUTO.stop=true;};VAUTO.node=box.firstElementChild;
+  const v=$('#vaV');if(VID.remote)v.crossOrigin='anonymous';v.src=VID.url;
+  const end=(msg)=>{VAUTO.run=false;VAUTO.node=null;try{v.pause();v.removeAttribute('src');v.load();}catch(e){}if(msg)toast(msg);vRenderSync();};
+  try{await new Promise((ok,ko)=>{if(v.readyState>=1)return ok();v.onloadedmetadata=ok;v.onerror=()=>ko(new Error('load'));});}catch(e){end('Video se nepodařilo načíst');return;}
+  const dur=v.duration;if(!isFinite(dur)||dur<600){end('Video je příliš krátké');return;}
+  const cv=document.createElement('canvas');cv.width=VA_W;cv.height=72;const cx=cv.getContext('2d',{willReadFrequently:true});
+  const grab=()=>{cx.drawImage(v,0,0,VA_W,72);const d=cx.getImageData(0,10,VA_W,VA_H).data,g=new Int16Array(VA_W*VA_H);
+    for(let i=0,j=0;i<g.length;i++,j+=4)g[i]=(d[j]*299+d[j+1]*587+d[j+2]*114)/1000|0;return g;};
+  const T=[],X=[];let prev=null,pt=0,lastUi=0,err=null;
+  try{v.currentTime=0;v.playbackRate=16;await v.play();}catch(e){end('Video nejde přehrát');return;}
+  let lastF=Date.now(),tok=0,wd=null;
+  await new Promise(done=>{
+    const rv=typeof v.requestVideoFrameCallback==='function';
+    const fin=()=>{v.onended=null;clearInterval(wd);done();};v.onended=fin;
+    const arm=()=>{const my=++tok;const f=(n,m)=>{if(my===tok)step(n,m,f);};rv?v.requestVideoFrameCallback(f):requestAnimationFrame(n=>f(n,null));};
+    // hlídač: když se přehrávání zastaví (např. překreslení panelu), znovu ho rozběhne
+    wd=setInterval(()=>{if(VAUTO.stop){fin();return;}if(Date.now()-lastF>1500&&!v.ended){v.playbackRate=16;v.play().catch(()=>{});arm();lastF=Date.now();}},1000);
+    const step=(now,meta,f)=>{lastF=Date.now();
+      if(VAUTO.stop||err){fin();return;}
+      const t=meta&&meta.mediaTime!=null?meta.mediaTime:v.currentTime;
+      if(prev==null||t-pt>=.2){
+        let g;try{g=grab();}catch(e){err=e;fin();return;}
+        if(prev){const d=t-pt;if(d>0&&d<1.5){T.push((t+pt)/2);X.push(vaMotion(prev,g)/Math.max(.1,d)*.2);}}
+        prev=g;pt=t;}
+      if(now-lastUi>400||!now){lastUi=now||0;const p=$('#vaP'),tt=$('#vaT');if(p)p.style.width=(100*t/dur).toFixed(1)+'%';if(tt)tt.textContent=`Procházím video… ${Math.round(100*t/dur)} %`;}
+      if(v.ended){fin();return;}
+      rv?v.requestVideoFrameCallback(f):requestAnimationFrame(n=>f(n,null));};
+    arm();});
+  if(err){end(VID.remote?'Video z odkazu nejde analyzovat – vyber stažený soubor ze zařízení':'Video nejde analyzovat');return;}
+  if(VAUTO.stop){end('Automatická synchronizace zrušena');return;}
+  if(T.length<500){end('Z videa se nepodařilo získat dost snímků');return;}
+  $('#vaT').textContent='Porovnávám s časomírou…';await new Promise(r=>setTimeout(r,30));
+  const out=vaSolve(T,X,dur,rt);end();
+  if(!out||!Object.keys(out.res).length){toast('Synchronizaci se nepodařilo najít – nastav ji ručně');return;}
+  vAutoShow(out);
+}
+function vAutoShow({res,conf}){
+  const P=vState().pts,pers=Object.keys(res).map(Number).sort((a,b)=>a-b),nm=p=>p<4?p+'. třetina':'prodloužení';
+  const row=p=>{const r=res[p],old=P.find(a=>a.per===p&&Math.abs(a.g-r.g)<1),d=old?r.v-old.v:null;
+    return `<tr><td>${nm(p)}</td><td><b>${mmss(r.v)}</b></td><td>${old?mmss(old.v)+` <small>(${d>=0?'+':''}${d.toFixed(1)} s)</small>`:'–'}</td></tr>`;};
+  openSheet(`<h3>⚡ Automatická synchronizace</h3>
+    <div class="sub">${conf<1.6?'⚠ Výsledek je nejistý – video a záznam časomíry si moc neodpovídají. Zkontroluj začátky třetin ve videu.':'Rytmus přerušení ve videu sedí na záznam časomíry.'}</div>
+    <table class="vatab"><tr><th></th><th>Začátek ve videu</th><th>Dosud</th></tr>${pers.map(row).join('')}</table>
+    <button class="btn pri" id="vaOk" style="width:100%;margin-top:10px">Použít</button><button class="btn" id="vaNo" style="width:100%;margin-top:8px">Zrušit</button>`);
+  $('#vaNo').onclick=closeSheet;
+  $('#vaOk').onclick=()=>{let P2=vState().pts;
+    pers.forEach(p=>{const r=res[p];P2=P2.filter(a=>!(a.per===p&&Math.abs(a.g-r.g)<1));
+      P2.push({per:p,g:Math.round(r.g*100)/100,v:Math.round(r.v*100)/100,l:'začátek '+(p<4?p+'. tř.':'prodl.')+' (auto)',k:'fo'});});
+    S.vid.pts=P2;vSave();closeSheet();vRenderList();vRenderSync();toast('Video synchronizováno automaticky');};
+}
 function vRenderSync(){
   const P=vState().pts,anyRt=(S.rt||[]).length>0,box=$('#vSync');if(!box)return;
   const per=[1,2,3].concat(S.events.some(e=>e.per===4)?[4]:[]);
   $('#vSyncS').innerHTML=`<b>⟲ Synchronizace videa</b> <small>${P.length?'✓ '+P.length+' '+(P.length===1?'bod':P.length<5?'body':'bodů'):'– zatím nenastavená'}</small>`;
   box.innerHTML=`<div class="vsh"><small>${anyRt?'Nastav začátek každé třetiny – video z přenosu se oproti skutečnému času během zápasu rozchází. Pro větší přesnost přidej body ⟲ u gólů.':'Zápas nemá záznam skutečného času – nastav začátek každé třetiny a případně přidej body ⟲ u akcí.'}</small></div>
-    <div class="vhow">Přetoč video na okamžik vhazování a klepni:</div>
+    ${anyRt&&VID.url?`<div class="vauto" id="vAutoBox"><button class="btn pri" id="vAutoB">⚡ Synchronizovat automaticky</button><small>Aplikace projede video a sama najde začátky třetin podle záznamu časomíry. Trvá to pár minut.</small></div>`:''}
+    <div class="vhow">${anyRt&&VID.url?'Nebo ručně – p':'P'}řetoč video na okamžik vhazování a klepni:</div>
     <div class="vsb">${per.map(p=>`<button data-vp="${p}">Začátek ${p<4?p+'. tř.':'prodl.'}</button>`).join('')}</div>
     ${P.length?`<div class="vpts">${P.slice().sort((a,b)=>a.per-b.per||a.g-b.g).map(a=>`<span>${PER_LABEL[a.per]} ${mmss(a.g)} → ${mmss(a.v)}<button data-vdel="${a.per}|${a.g}">✕</button></span>`).join('')}</div>`:''}
     <div class="vhow">Jemné doladění: najdi akci ve videu a klepni u ní v seznamu na ⟲.
       Předstih: <select id="vPre">${[3,5,8,10,15].map(s=>`<option ${s===S.vid.pre?'selected':''}>${s}</option>`).join('')}</select> s</div>`;
+  {const ab=$('#vAutoB');if(ab)ab.onclick=vAutoSync;}
   box.querySelectorAll('[data-vp]').forEach(b=>b.onclick=()=>vAddPt(+b.dataset.vp,0,'začátek '+(b.dataset.vp<4?b.dataset.vp+'. tř.':'prodl.'),'fo'));
   box.querySelectorAll('[data-vdel]').forEach(b=>b.onclick=()=>{const[p,g]=b.dataset.vdel.split('|');S.vid.pts=S.vid.pts.filter(a=>!(a.per==p&&a.g==g));vSave();vRenderList();vRenderSync();});
   $('#vPre').onchange=e=>{S.vid.pre=+e.target.value;vSave();};
+  if(VAUTO.run&&VAUTO.node){const b=$('#vAutoBox');if(b){b.innerHTML='';b.appendChild(VAUTO.node);}}
 }
 // synchronizace se ukládá k zápasu (i do archivu a cloudu, aby ji měl i trenér / počítač)
 function vSave(quiet){
