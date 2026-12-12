@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-12-07 11:33";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-12-12 02:22";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -1488,7 +1488,7 @@ if(s.home.name==='Domácí'&&s.home.color==='#e5484d'){s.home.name='HC Slavia Pr
 if(s.away.name==='Hosté'&&s.away.color==='#3e8cff'){s.away.name='Soupeř';s.away.color='#6b7280';}TEAMS.forEach(t=>{['onIce','toi','shifts','lines','cur'].forEach(k=>{if(!s[k]||!s[k][t])s[k]=Object.assign(defState()[k],s[k]||{});});});return s;}}catch(e){}
   return defState();
 }
-function save(){ADVV++;syncShifts();try{localStorage.setItem(KEY,JSON.stringify(S));if(S.club&&!EMB)localStorage.setItem(CKEY,JSON.stringify({roster:S.club.roster}))}catch(e){}bkSchedule();asSchedule();}
+function save(){ADVV++;syncShifts();try{localStorage.setItem(KEY,JSON.stringify(S));if(S.club&&!EMB)clubSave();}catch(e){}bkSchedule();asSchedule();}
 /* ---------- automatické ukládání rozehraného zápasu do archivu a cloudu ---------- */
 var AS={t:null,last:0};
 function asSchedule(force){
@@ -3537,7 +3537,7 @@ function clubFill(){if(EMB||!S.club||!Array.isArray(S.club.roster))return 0;let 
     const st=a.state,t=st.my||'home';if(me&&st[t].name&&st[t].name!==me)return;
     (st[t].roster||[]).forEach(p=>{if(!p.n||pInfo('club',p.n))return;const used=Object.values(st.toi&&st.toi[t]||{}).length?(st.toi[t][p.n]||0)>0:true;if(!used&&p.pos!=='G')return;
       S.club.roster.push({n:p.n,name:p.name||'',pos:p.pos||'F'});add++;});});
-  if(add){try{localStorage.setItem(CKEY,JSON.stringify({roster:S.club.roster}));}catch(e){}try{renderRoster();}catch(e){}}
+  if(add){clubSave();try{renderRoster();}catch(e){}}
   return add;}
 ARCH_READY.then(()=>{clubFill();setTimeout(clubFill,8000);});
 /* úklid: připravený zápas, ke kterému už existuje odehraný stejný zápas, je navíc */
@@ -4247,6 +4247,7 @@ async function clInit(){
     if(CL.canW!==false)bkInit();
     CL.state='loading';clStatus();
     const tm=setTimeout(()=>{if(CL.state==='loading'){CL.state='slow';clStatus();}},10000);
+    clubListen(db);
     db.collection('matches').onSnapshot(snap=>{
       if(!snap.metadata.fromCache){clearTimeout(tm);CL.state='ok';}
       snap.docChanges().forEach(ch=>{const d=ch.doc.data()||{},id=ch.doc.id;
@@ -4258,6 +4259,26 @@ async function clInit(){
     },e=>{clearTimeout(tm);CL.state=e.code==='revoked'?'off':'err';CL.err=e.code||'';clStatus();});
   }catch(e){CL.state='off';clStatus();}
 }
+/* ---------- soupiska klubu v cloudu – stejná na všech zařízeních ---------- */
+const CR={sig:null,t:0,timer:null};
+function clubInit(){if(CR.sig!==null||!S.club)return;let t=0;try{t=+(JSON.parse(localStorage.getItem(CKEY)||'{}').t)||0}catch(e){}CR.t=t;CR.sig=JSON.stringify(S.club.roster||[]);}
+function clubStore(){try{localStorage.setItem(CKEY,JSON.stringify({roster:S.club.roster,t:CR.t}))}catch(e){}}
+// volá se při každém uložení – když se soupiska změnila, pošle se do cloudu
+function clubSave(){if(!S.club||EMB)return;clubInit();const js=JSON.stringify(S.club.roster||[]);
+  if(js!==CR.sig){CR.sig=js;CR.t=Date.now();clubPushSched();}clubStore();}
+function clubPushSched(){clearTimeout(CR.timer);CR.timer=setTimeout(clubPush,1500);}
+function clubPush(){if(!CL.db||CL.canW===false||EMB||!S.club||!CR.t)return;const r=JSON.stringify(S.club.roster||[]),t=CR.t;
+  clQueue(async()=>{await CL.db.doc('club/roster').set({r,t,dev:(typeof BK!=='undefined'&&BK.dev)||''});CR.remoteT=t;});}
+function clubApply(d){let ro;try{ro=JSON.parse(d.r||'[]')}catch(e){return}if(!Array.isArray(ro))return;
+  if(!CR.t){ // první synchronizace tohoto zařízení: nic místního neztratit – hráči, kteří v cloudu chybí, se přidají
+    const loc=(S.club.roster||[]).filter(p=>p.n&&!ro.some(q=>q.n===p.n));if(loc.length){ro=ro.concat(loc);S.club.roster=ro;CR.sig=JSON.stringify(ro);CR.t=Date.now();clubStore();clubPush();try{renderRoster();renderAll();}catch(e){}return;}}
+  S.club.roster=ro;CR.sig=JSON.stringify(ro);CR.t=+d.t||Date.now();clubStore();try{renderRoster();renderAll();}catch(e){}
+  if(CR.seen)toast('Soupiska klubu aktualizována z jiného zařízení');}
+function clubListen(db){if(EMB||!S.club)return;clubInit();
+  try{db.collection('club').onSnapshot(snap=>{let got=null;snap.docChanges().forEach(ch=>{if(ch.doc.id==='roster'&&ch.type!=='removed')got=ch.doc.data()||{};});
+      if(got){CR.remoteT=+got.t||0;if(CR.remoteT>CR.t||(!CR.t&&CR.remoteT))clubApply(got);else if(CR.remoteT<CR.t)clubPush();}
+      else if(!snap.metadata.fromCache&&CR.remoteT==null){CR.remoteT=0;if(!CR.t&&(S.club.roster||[]).length){CR.t=Date.now();clubStore();}clubPush();}
+      if(!snap.metadata.fromCache)CR.seen=true;},()=>{});}catch(e){}}
 function clQueue(fn){CL.busy++;clStatus();CL.q=CL.q.then(fn).catch(e=>{
     if(e&&e.code==='invalid_argument'){CL.canW=false;}
     else if(e&&e.code==='quota_exceeded')toast('Sdílená databáze je plná – smaž staré zápasy z archivu.');

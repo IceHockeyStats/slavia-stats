@@ -31,6 +31,8 @@ service cloud.firestore {
       }
     }
     // poznámky trenéra k akcím – celý přehled vidí správce a trenéři
+    // soupiska klubu – sdílená mezi zařízeními správce, trenéři ji mohou číst
+    match /club/{d} { allow read: if isOwner() || isCoach(); allow write: if isOwner(); }
     match /mnotes/{mid} {
       allow read, write: if isOwner() || isCoach();
     }
