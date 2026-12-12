@@ -410,7 +410,10 @@
    "no": "3225",
    "home": "Bílí Tygři Liberec",
    "away": "HC Slavia Praha",
-   "st": "Připraveno",
+   "score": [
+    2,
+    3
+   ],
    "venue": "Liberec, Home Credit Arena"
   },
   {
@@ -590,5 +593,5 @@
    "venue": "Praha, Zimní stadion Eden"
   }
  ],
- "updated": "2026-12-10T17:52:53Z"
+ "updated": "2026-12-12T22:29:41Z"
 }
