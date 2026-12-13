@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-12-12 02:22";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-12-13 21:14";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -449,6 +449,8 @@ a.btn:not(.pri){color:var(--txt)}
  #vidv .vctl button{flex:1 1 calc((100% - 24px)/7);height:38px}
  #vidv .vctl #vCut,#vidv .vctl #vClip,#vidv .vctl #vFs,#vidv .vctl #vSht,#vidv .vctl #vTag{flex:1 1 calc((100% - 16px)/5)}
  #vidv .vctl #vCut{font-size:13px}}
+
+.pit.cc{opacity:.6;border-style:dashed}
 </style>
 <style>
 :root{--fc:"Roboto Condensed","Arial Narrow",sans-serif;
@@ -1943,6 +1945,12 @@ function sim(){
   const all=[],nums={},pens=[];
   const act={home:[],away:[]},str={},exp=T=>TEAMS.forEach(t=>act[t]=act[t].filter(x=>x.end>T));
   const evs=[...S.events].sort((a,b)=>absT(a.per,a.time)-absT(b.per,b.time)||a.id-b.id);
+  // souběžné tresty: stejně dlouhé tresty obou týmů ve stejném přerušení se navzájem ruší – hraje se dál v plném počtu (pravidla IIHF)
+  const cc=new Set(),ccA=[];{const P=evs.filter(e=>e.type==='pen'&&PEN_DUR[e.min]&&!e.ps);const used=new Set();
+    P.forEach(a=>{if(used.has(a.id))return;const grp=P.filter(b=>!used.has(b.id)&&b.per===a.per&&Math.abs(b.time-a.time)<=2);
+      const byT={home:{},away:{}};grp.forEach(e=>{(byT[e.team][PEN_DUR[e.min]]=byT[e.team][PEN_DUR[e.min]]||[]).push(e);});
+      Object.keys(byT.home).forEach(d=>{const h=byT.home[d],w=byT.away[d]||[],n=Math.min(h.length,w.length);for(let i=0;i<n;i++){cc.add(h[i].id);cc.add(w[i].id);}});
+      grp.forEach(e=>used.add(e.id));});}
   for(const e of evs){
     const T=absT(e.per,e.time);exp(T);
     const t=e.team,o=other(t),[nt,no]=skN(e.per,act[t].length,act[o].length);
@@ -1952,23 +1960,25 @@ function sim(){
       if(m){if(m.dbl&&m.end-T>120){m.end=T+120;m.dbl=false;}else{m.end=T;act[o].splice(act[o].indexOf(m),1);}}
     }
     if(e.type==='pen'){
-      if(PEN_DUR[e.min]){const r={t,end:T+PEN_DUR[e.min],start:T,minor:e.min<=4,dbl:e.min===4,p:e.p};act[t].push(r);pens.push(r);
+      if(PEN_DUR[e.min]&&cc.has(e.id)){const r={t,end:T+PEN_DUR[e.min],start:T,p:e.p,cc:true};ccA.push(r);if(e.p)all.push(r);}
+      else if(PEN_DUR[e.min]){const r={t,end:T+PEN_DUR[e.min],start:T,minor:e.min<=4,dbl:e.min===4,p:e.p};act[t].push(r);pens.push(r);
         if(e.p)all.push(e.min>=20?{t,p:e.p,start:T,end:Infinity}:r);}
       else if(e.p){const prev=all.filter(r=>r.t===t&&r.p===e.p&&r.end>T).reduce((m,r)=>Math.max(m,r.end),T);
         all.push({t,p:e.p,start:T,end:prev+e.min*60});}
     }
   }
-  return{str,act,exp,all,nums,pens};
+  return{str,act,exp,all,nums,pens,cc,ccA};
 }
 function renderPenbar(){
   const pb0=$('#penbar');if(S.period>=3&&!S.clock.running&&elNow()>=perLen(S.period)){pb0.classList.remove('on');return;}
-  const{act,exp}=sim(),now=absT(S.period,elNow());exp(now);
+  const{act,exp,ccA}=sim(),now=absT(S.period,elNow());exp(now);const cca=(ccA||[]).filter(x=>x.end>now);
   const[nH,nA]=skN(S.period,act.home.length,act.away.length),pb=$('#penbar');
-  if(!act.home.length&&!act.away.length){pb.classList.remove('on');return;}
+  if(!act.home.length&&!act.away.length&&!cca.length){pb.classList.remove('on');return;}
   let h='';
   if(nH!==nA){const t=nH>nA?'home':'away';h+=`<span class="pst" style="--c:${S[t].color};--ct:${ctx(S[t].color)}" title="Přesilovka ${esc(S[t].name)}">PP ${Math.max(nH,nA)}:${Math.min(nH,nA)}</span>`;}
   else h+=`<span class="pst" style="--c:#4b5160">${nH}:${nA}</span>`;
   TEAMS.forEach(t=>act[t].forEach(x=>h+=`<span class="pit" style="--c:${S[t].color};--ct:${ctx(S[t].color)}"><i></i>${x.p?'#'+esc(x.p):'trest'} ${mmss(Math.ceil(x.end-now))}</span>`));
+  cca.forEach(x=>h+=`<span class="pit cc" title="Souběžný trest – hraje se v plném počtu" style="--c:${S[x.t].color};--ct:${ctx(S[x.t].color)}"><i></i>${x.p?'#'+esc(x.p):'trest'} ${mmss(Math.ceil(x.end-now))}</span>`);
   pb.innerHTML=h;pb.classList.add('on');
 }
 
