@@ -424,7 +424,10 @@
    "no": "3233",
    "home": "BK Mladá Boleslav",
    "away": "HC Slavia Praha",
-   "st": "Připraveno",
+   "score": [
+    2,
+    9
+   ],
    "venue": "Mladá Boleslav, ŠKOENERGO Aréna"
   },
   {
@@ -593,5 +596,5 @@
    "venue": "Praha, Zimní stadion Eden"
   }
  ],
- "updated": "2026-12-12T22:29:41Z"
+ "updated": "2026-12-13T17:28:17Z"
 }
