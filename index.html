@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-12-13 21:14";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-12-13 21:21";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -1946,11 +1946,13 @@ function sim(){
   const act={home:[],away:[]},str={},exp=T=>TEAMS.forEach(t=>act[t]=act[t].filter(x=>x.end>T));
   const evs=[...S.events].sort((a,b)=>absT(a.per,a.time)-absT(b.per,b.time)||a.id-b.id);
   // souběžné tresty: stejně dlouhé tresty obou týmů ve stejném přerušení se navzájem ruší – hraje se dál v plném počtu (pravidla IIHF)
-  const cc=new Set(),ccA=[];{const P=evs.filter(e=>e.type==='pen'&&PEN_DUR[e.min]&&!e.ps);const used=new Set();
-    P.forEach(a=>{if(used.has(a.id))return;const grp=P.filter(b=>!used.has(b.id)&&b.per===a.per&&Math.abs(b.time-a.time)<=2);
-      const byT={home:{},away:{}};grp.forEach(e=>{(byT[e.team][PEN_DUR[e.min]]=byT[e.team][PEN_DUR[e.min]]||[]).push(e);});
-      Object.keys(byT.home).forEach(d=>{const h=byT.home[d],w=byT.away[d]||[],n=Math.min(h.length,w.length);for(let i=0;i<n;i++){cc.add(h[i].id);cc.add(w[i].id);}});
-      grp.forEach(e=>used.add(e.id));});}
+  // stejné přerušení = mezi tresty nebyla žádná herní akce (střela, buly, hit…) a dělí je nejvýš 60 s – zápis často chvíli trvá
+  const cc=new Set(),ccA=[];{const P=evs.filter(e=>e.type==='pen'&&PEN_DUR[e.min]&&!e.ps&&e.cc!==false),play=evs.filter(e=>e.type!=='pen'&&!e.ps).map(e=>absT(e.per,e.time));
+    const grps=[];P.forEach(e=>{const T=absT(e.per,e.time),g=grps[grps.length-1];
+      if(g&&g.per===e.per&&T-g.T1<=60&&!play.some(x=>x>g.T1&&x<T))g.L.push(e),g.T1=T;else grps.push({per:e.per,T1:T,L:[e]});});
+    grps.forEach(({L})=>{const byT={home:{},away:{}};L.forEach(e=>{(byT[e.team][PEN_DUR[e.min]]=byT[e.team][PEN_DUR[e.min]]||[]).push(e);});
+      Object.keys(byT.home).forEach(d=>{const h=byT.home[d],w=byT.away[d]||[],n=Math.min(h.length,w.length);for(let i=0;i<n;i++){cc.add(h[i].id);cc.add(w[i].id);}});});
+    evs.forEach(e=>{if(e.type==='pen'&&e.cc===true&&PEN_DUR[e.min])cc.add(e.id);});}
   for(const e of evs){
     const T=absT(e.per,e.time);exp(T);
     const t=e.team,o=other(t),[nt,no]=skN(e.per,act[t].length,act[o].length);
@@ -2543,7 +2545,9 @@ function renderEdit(){
     f+=TEAMS.filter(tm=>tr(tm)).map(tm=>`<div class="ef"><label>${d.type==='goal'?`Na ledě při gólu – ${esc(S[tm].name)} ${tm===att?'(+)':'(−)'}`:`Na ledě při střele – ${esc(S[tm].name)} ${tm===att?'(střílel)':'(bránil)'}`}</label><button class="eb2" data-eice="${tm}">${(d.ice&&d.ice[tm]||[]).length?ord(d.ice[tm]).map(n=>'#'+esc(n)).join(', '):'<span style="color:var(--mut)">— nezapsáno —</span>'}<span>›</span></button></div>`).join('');}
   if(['goal','shot','miss','block'].includes(d.type))f+=`<div class="ef"><label>${d.type==='block'?'Odkud šla zblokovaná střela':'Místo střely'}</label><button class="eb2" data-eloc>${d.loc?'zadáno – změnit':'<span style="color:var(--mut)">nezadáno – zadat</span>'}<span>›</span></button></div>`;
   if(d.type==='pen'){f+=pf('p','Vyloučený hráč',t)+`<div class="f"><label>Délka trestu</label><div class="chips">${[2,4,5,10,20,25].map(m=>`<button class="chip ${d.min===m?'sel':''}" data-emin="${m}">${m} min</button>`).join('')}</div></div>
-    <div class="f"><label>Důvod</label><div class="chips">${PEN_REASONS.map(r=>`<button class="chip ${d.reason===r?'sel':''}" data-ers="${esc(r)}">${esc(r)}</button>`).join('')}</div></div>`;}
+    <div class="f"><label>Důvod</label><div class="chips">${PEN_REASONS.map(r=>`<button class="chip ${d.reason===r?'sel':''}" data-ers="${esc(r)}">${esc(r)}</button>`).join('')}</div></div>`;
+    if(PEN_DUR[d.min]){const auto=(()=>{const sv=d.cc;try{const ex=S.events.find(e=>e.id===d.id);const o=ex&&ex.cc;if(ex)delete ex.cc;const r=sim().cc.has(d.id);if(ex&&o!=null)ex.cc=o;return r;}catch(e){return false}})();
+      f+=`<div class="f"><label>Souběžný trest <small style="color:var(--mut)">(oba týmy ve stejném přerušení – hraje se v plném počtu)</small></label><div class="possel"><button data-ecc="" class="${d.cc==null?'on':''}">Automaticky (${auto?'ano':'ne'})</button><button data-ecc="1" class="${d.cc===true?'on':''}">Ano</button><button data-ecc="0" class="${d.cc===false?'on':''}">Ne</button></div></div>`;}}
   openSheet(`<h3><span class="dot" style="background:${S[t].color};width:12px;height:12px"></span>Upravit: ${EVT[d.type].lbl}</h3><div class="sub" style="margin-bottom:8px">${evText(d)}</div>${f}
     <div class="sact"><button class="btn dng" id="eDel2">Smazat</button><button class="btn" id="eBack">Zpět</button><button class="btn pri" id="eSave">Uložit</button></div>`,S[t].color);
   document.querySelectorAll('[data-etm]').forEach(b=>b.onclick=()=>{const nt=b.dataset.etm;if(nt===d.team)return;
@@ -2555,6 +2559,7 @@ function renderEdit(){
   document.querySelectorAll('[data-eper]').forEach(b=>b.onclick=()=>{keepT();d.per=+b.dataset.eper;renderEdit();});
   document.querySelectorAll('[data-ep]').forEach(b=>b.onclick=()=>{keepT();const[k,tm]=b.dataset.ep.split('|');pickEdP(k,tm);});
   document.querySelectorAll('[data-em]').forEach(b=>b.onclick=()=>{keepT();const[k,tm]=b.dataset.em.split('|');pickEdM(k,tm);});
+  document.querySelectorAll('[data-ecc]').forEach(b=>b.onclick=()=>{keepT();const v=b.dataset.ecc;if(v==='')delete d.cc;else d.cc=v==='1';renderEdit();});
   document.querySelectorAll('[data-etg]').forEach(b=>b.onclick=()=>{keepT();const t=new Set(d.tg||[]),k=b.dataset.etg;t.has(k)?t.delete(k):t.add(k);if(t.size)d.tg=[...t];else delete d.tg;d.tgd=1;renderEdit();});
   document.querySelectorAll('[data-een]').forEach(b=>b.onclick=()=>{keepT();const v=b.dataset.een;if(v==='')delete d.en;else d.en=v==='1';d.tgd=1;renderEdit();});
   document.querySelectorAll('[data-ezh]').forEach(b=>b.onclick=()=>{keepT();d.how=b.dataset.ezh;renderEdit();});
