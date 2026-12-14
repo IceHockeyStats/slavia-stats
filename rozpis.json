@@ -521,12 +521,12 @@
   {
    "id": "211915",
    "date": "2027-01-23",
-   "time": "12:00 - 19:00",
+   "time": "12:45",
    "round": "39",
    "no": "3311",
    "home": "HC Sparta Praha",
    "away": "HC Slavia Praha",
-   "st": "Nový",
+   "st": "Připraveno",
    "venue": "Praha - Holešovice, Sportovní hala Fortuna"
   },
   {
@@ -596,5 +596,5 @@
    "venue": "Praha, Zimní stadion Eden"
   }
  ],
- "updated": "2026-12-14T12:07:03Z"
+ "updated": "2026-12-14T17:52:12Z"
 }
