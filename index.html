@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-12-17 11:11";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-12-17 19:24";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -4275,24 +4275,39 @@ async function clInit(){
   }catch(e){CL.state='off';clStatus();}
 }
 /* ---------- soupiska klubu v cloudu – stejná na všech zařízeních ---------- */
-const CR={sig:null,t:0,timer:null};
-function clubInit(){if(CR.sig!==null||!S.club)return;let t=0;try{t=+(JSON.parse(localStorage.getItem(CKEY)||'{}').t)||0}catch(e){}CR.t=t;CR.sig=JSON.stringify(S.club.roster||[]);}
-function clubStore(){try{localStorage.setItem(CKEY,JSON.stringify({roster:S.club.roster,t:CR.t}))}catch(e){}}
-// volá se při každém uložení – když se soupiska změnila, pošle se do cloudu
+const CR={sig:null,t:0,timer:null,m:{},x:{}};
+// každý hráč má čas poslední změny (m) a smazaní hráči značku (x) – soupisky z více zařízení se slučují po hráčích, nic se nepřepíše celé
+function clubInit(){if(CR.sig!==null||!S.club)return;let d={};try{d=JSON.parse(localStorage.getItem(CKEY)||'{}')||{}}catch(e){}
+  CR.t=+d.t||0;CR.m=d.m||{};CR.x=d.x||{};CR.sig=JSON.stringify(S.club.roster||[]);}
+function clubStore(){try{localStorage.setItem(CKEY,JSON.stringify({roster:S.club.roster,t:CR.t,m:CR.m,x:CR.x}))}catch(e){}}
 function clubSave(){if(!S.club||EMB)return;clubInit();const js=JSON.stringify(S.club.roster||[]);
-  if(js!==CR.sig){CR.sig=js;CR.t=Date.now();clubPushSched();}clubStore();}
+  if(js!==CR.sig){const now=Date.now(),prev={},cur={};
+    (()=>{try{return JSON.parse(CR.sig)||[]}catch(e){return[]}})().forEach(p=>p&&p.n&&(prev[p.n]=JSON.stringify(p)));
+    (S.club.roster||[]).forEach(p=>p&&p.n&&(cur[p.n]=JSON.stringify(p)));
+    Object.keys(cur).forEach(n=>{if(cur[n]!==prev[n]){CR.m[n]=now;delete CR.x[n];}});
+    Object.keys(prev).forEach(n=>{if(!(n in cur)){CR.x[n]=now;delete CR.m[n];}});
+    CR.sig=js;CR.t=now;clubPushSched();}
+  clubStore();}
 function clubPushSched(){clearTimeout(CR.timer);CR.timer=setTimeout(clubPush,1500);}
-function clubPush(){if(!CL.db||CL.canW===false||EMB||!S.club||!CR.t)return;const r=JSON.stringify(S.club.roster||[]),t=CR.t;
-  clQueue(async()=>{await CL.db.doc('club/roster').set({r,t,dev:(typeof BK!=='undefined'&&BK.dev)||''});CR.remoteT=t;});}
-function clubApply(d){let ro;try{ro=JSON.parse(d.r||'[]')}catch(e){return}if(!Array.isArray(ro))return;
-  if(!CR.t){ // první synchronizace tohoto zařízení: nic místního neztratit – hráči, kteří v cloudu chybí, se přidají
-    const loc=(S.club.roster||[]).filter(p=>p.n&&!ro.some(q=>q.n===p.n));if(loc.length){ro=ro.concat(loc);S.club.roster=ro;CR.sig=JSON.stringify(ro);CR.t=Date.now();clubStore();clubPush();try{renderRoster();renderAll();}catch(e){}return;}}
-  S.club.roster=ro;CR.sig=JSON.stringify(ro);CR.t=+d.t||Date.now();clubStore();try{renderRoster();renderAll();}catch(e){}
-  if(CR.seen)toast('Soupiska klubu aktualizována z jiného zařízení');}
+function clubPush(){if(!CL.db||CL.canW===false||EMB||!S.club)return;const r=JSON.stringify({roster:S.club.roster||[],m:CR.m,x:CR.x}),t=CR.t||Date.now();
+  clQueue(async()=>{await CL.db.doc('club/roster').set({r,t,dev:(typeof BK!=='undefined'&&BK.dev)||''});CR.remoteR=r;});}
+// sloučení: u každého čísla vyhraje nejnovější změna (i smazání)
+function clubMerge(R){const L={roster:S.club.roster||[],m:CR.m,x:CR.x};const byL={},byR={};L.roster.forEach(p=>p&&p.n&&(byL[p.n]=p));R.roster.forEach(p=>p&&p.n&&(byR[p.n]=p));
+  const ns=new Set([...Object.keys(byL),...Object.keys(byR),...Object.keys(L.x||{}),...Object.keys(R.x||{})]),out=[],m={},x={};
+  const order=[...L.roster.map(p=>p.n),...R.roster.map(p=>p.n)].filter((n,i,a)=>n&&a.indexOf(n)===i);ns.forEach(n=>{if(!order.includes(n))order.push(n);});
+  order.forEach(n=>{const tl=n in byL?(L.m[n]||0):-1,tr=n in byR?((R.m||{})[n]||0):-1,xl=(L.x||{})[n]||-1,xr=(R.x||{})[n]||-1,tx=Math.max(xl,xr);
+    const tp=Math.max(tl,tr);if(tp<0||tx>tp){if(tx>0)x[n]=tx;return;}
+    const p=tr>tl?byR[n]:(byL[n]||byR[n]);out.push(p);if(tp>0)m[n]=tp;});
+  return{roster:out,m,x};}
+function clubApply(d){let R;try{R=JSON.parse(d.r||'[]')}catch(e){return}if(Array.isArray(R))R={roster:R,m:{},x:{}};if(!R||!Array.isArray(R.roster))return;
+  const M=clubMerge(R),js=JSON.stringify(M.roster),chL=js!==JSON.stringify(S.club.roster||[]);
+  CR.m=M.m;CR.x=M.x;if(chL){S.club.roster=M.roster;CR.sig=js;try{renderRoster();renderAll();}catch(e){}if(CR.seen)toast('Soupiska klubu aktualizována z jiného zařízení');}
+  CR.t=Math.max(CR.t,+d.t||0);clubStore();
+  const mine=JSON.stringify({roster:M.roster,m:M.m,x:M.x});if(mine!==d.r)clubPush();}
 function clubListen(db){if(EMB||!S.club)return;clubInit();
   try{db.collection('club').onSnapshot(snap=>{let got=null;snap.docChanges().forEach(ch=>{if(ch.doc.id==='roster'&&ch.type!=='removed')got=ch.doc.data()||{};});
-      if(got){CR.remoteT=+got.t||0;if(CR.remoteT>CR.t||(!CR.t&&CR.remoteT))clubApply(got);else if(CR.remoteT<CR.t)clubPush();}
-      else if(!snap.metadata.fromCache&&CR.remoteT==null){CR.remoteT=0;if(!CR.t&&(S.club.roster||[]).length){CR.t=Date.now();clubStore();}clubPush();}
+      if(got){if(got.r!==CR.remoteR){CR.remoteR=got.r;clubApply(got);}}
+      else if(!snap.metadata.fromCache&&CR.remoteR==null){CR.remoteR='';if((S.club.roster||[]).length)clubPush();}
       if(!snap.metadata.fromCache)CR.seen=true;},()=>{});}catch(e){}}
 function clQueue(fn){CL.busy++;clStatus();CL.q=CL.q.then(fn).catch(e=>{
     if(e&&e.code==='invalid_argument'){CL.canW=false;}
