@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-12-13 21:21";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-12-17 11:11";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -1685,7 +1685,7 @@ function parseRoster(txt){
 const sortRoster=r=>r.sort((a,b)=>'FDG'.indexOf(a.pos)-'FDG'.indexOf(b.pos)||a.n-b.n);
 function lineOf(t,n){const L=S.lines[t];
   for(let i=0;i<4;i++)if(L.F[i].includes(n))return (i+1)+'. útok';
-  for(let i=0;i<3;i++)if(L.D[i].includes(n))return (i+1)+'. obrana';return '';}
+  for(let i=0;i<L.D.length;i++)if(L.D[i].includes(n))return (i+1)+'. obrana';return '';}
 function specOf(t,n){const L=S.lines[t],r=[];L.PP.forEach((u,i)=>u.includes(n)&&r.push('PP'+(i+1)));L.PK.forEach((u,i)=>u.includes(n)&&r.push('PK'+(i+1)));return r.join(' ');}
 function pInfo(team,n){return S[team].roster.find(p=>p.n===String(n));}
 function surname(name){const w=String(name||'').trim().split(/\s+/);return w[w.length-1]||'';}
@@ -2128,7 +2128,7 @@ function renderIce(){
       ${sp}${anyLine&&extra.length?`<button class="ub ${extra.some(p=>on.includes(p.n))?'on':''}" id="extB">Další ${extra.length}</button>`:''}<button class="ub" data-clr="${t}">Ven</button></div>
     ${!ros.length?`<div class="icemsg">Přidej hráče a formace v záložce Sestava.</div>`:`
     ${anyLine?`<div class="lu"><div class="fw">${[0,1,2,3].map(i=>row('F',i,i+1)).join('')}</div>
-      <div class="df">${[0,1,2].map(i=>row('D',i,i+1)).join('')}
+      <div class="df">${L.D.map((u,i)=>i<3||unitPl(t,u).length?row('D',i,i+1):'').join('')}
         <div class="lr"><span class="ll g">B</span>${gks.length?gks.map(p=>ch(p.n)).join(''):ch('')}${gks.length<2?'<span></span>':''}</div></div></div>`
       :`<div class="icemsg">Nastav formace v záložce Sestava – pak budou hráči seřazení po lajnách.</div>`}
     ${!anyLine?`<div class="ext">${sortRoster([...ros]).map(p=>ch(p.n)).join('')}</div>`:''}`}`;
@@ -3084,10 +3084,10 @@ function removeFromLines(t,n,groups){
 const SLOT={F:['LÚ','C','PÚ'],D:['LO','PO'],PP:['','','','',''],PK:['','','','']};
 const UNIT_L={F:i=>(i+1)+'.',D:i=>(i+1)+'.',PP:i=>'PP'+(i+1),PK:i=>'PK'+(i+1)};
 function renderLines(){
-  const t=rTeam,L=S.lines[t];
+  const t=rTeam,L=S.lines[t];if(L.D.length<4)L.D.push(['','']); // 4. dvojice pro 7. (a 8.) obránce
   const sec=(k,title)=>`<div class="lsec">${title}</div>`+L[k].map((u,i)=>`<div class="lrow"><span class="lbl">${UNIT_L[k](i)}</span>${u.map((n,j)=>{const p=n&&pInfo(t,n);
     return `<button class="slot ${p?'f':''}" data-slot="${k}|${i}|${j}">${p?`<b>${p.n}</b><span>${esc(surname(p.name)||'—')}</span>`:`<b style="color:var(--line)">+</b><span>${SLOT[k][j]||'hráč'}</span>`}</button>`}).join('')}</div>`).join('');
-  $('#lines').innerHTML=sec('F','Útoky')+sec('D','Obranné dvojice')+sec('PP','Přesilovka')+sec('PK','Oslabení');
+  $('#lines').innerHTML=sec('F','Útoky')+sec('D','Obranné dvojice <small style="color:var(--mut);font-weight:500;text-transform:none">· 4. dvojice pro 7. obránce</small>')+sec('PP','Přesilovka')+sec('PK','Oslabení');
   document.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{const[k,i,j]=b.dataset.slot.split('|');pickSlot(t,k,+i,+j);});
 }
 function pickSlot(t,k,i,j){
