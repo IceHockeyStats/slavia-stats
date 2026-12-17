@@ -438,7 +438,10 @@
    "no": "3243",
    "home": "BYD Energie Karlovy Vary",
    "away": "HC Slavia Praha",
-   "st": "Připraveno",
+   "score": [
+    4,
+    6
+   ],
    "venue": "Karlovy Vary, Mattoni Arena, tréninková plocha"
   },
   {
@@ -596,5 +599,5 @@
    "venue": "Praha, Zimní stadion Eden"
   }
  ],
- "updated": "2026-12-16T16:57:51Z"
+ "updated": "2026-12-17T16:57:43Z"
 }
