@@ -17,7 +17,7 @@
   const OWNER_EMAIL="dmencl10@gmail.com".toLowerCase();
   const FBV="10.12.2",FBU="https://www.gstatic.com/firebasejs/"+FBV+"/";
   const EMBED=!!window.__EMBED;
-  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-12-17 19:24";
+  window.PWA={owner:OWNER_EMAIL};document.documentElement.classList.add('pwa');window.PWA_VER="2026-12-17 19:34";
   // stažení souboru (obrázky, PDF, soubor pro trenéra)
   const downloads={save:async({filename,data})=>{
     const file=new File([data],filename,{type:data.type||'application/octet-stream'});
@@ -2220,7 +2220,8 @@ function renderLinesCard(){const b=$('#lnBox');if(!b)return;try{const r=lineStat
 const ANA={tab:{ana:'hraci',anam:'tym'},per:'all',hb:'ixg60',fm:'F'};
 const AC={R:'#e0303a',G:'#30c48d',B:'#5b8def',M:'#8a8f99',T:'#d5d8de',L:'#c9ccd3',BG:'#14151a'};
 const fnum=(v,d=1)=>v==null||!isFinite(v)?'–':(d===2?(Math.round(v*100)/100).toFixed(2):(Math.round(v*10**d)/10**d).toString()).replace('.',',').replace(/^-(0,00)$/,'$1');
-function anaWho(L,n){let i=pInfo('club',n);if(i)return i;for(const a of [...L].reverse()){const st=a.state,r=st[st.my||'home'].roster.find(x=>x.n===n);if(r)return r;}return{n,name:'',pos:'F'};}
+// jméno pod číslem podle posledního zápasu, kde hrál (číslo mohl dřív nosit jiný hráč); pak soupiska klubu
+function anaWho(L,n){for(const a of [...L].reverse()){const st=a.state,r=st[st.my||'home'].roster.find(x=>x.n===n);if(r&&r.name)return r;}return pInfo('club',n)||{n,name:'',pos:'F'};}
 function anaMatches(scope){
   if(scope==='anam')return [{id:S.archId||'cur',date:S.date,state:snapshot()}];
   const me=S[S.my].name;let L=ARCH.filter(a=>!isDemo(a.id)&&!isPrep(a)&&a.state&&(a.state.events||[]).length&&(()=>{try{return matchInfo(a.state).myName===me}catch(e){return false}})())
@@ -3548,9 +3549,13 @@ ARCH_READY.then(function(){if(EMB)return;let ch=false;
 /* soupiska klubu je uložená v zařízení – doplníme do ní hráče z posledních odehraných zápasů, kteří v ní chybí */
 function clubFill(){if(EMB||!S.club||!Array.isArray(S.club.roster))return 0;let add=0;
   const me=(S[S.my]||{}).name;
-  ARCH.filter(a=>a.state&&!isDemo(a.id)&&!isPrep(a)&&!isDemoState(a.state)).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,3).forEach(a=>{
-    const st=a.state,t=st.my||'home';if(me&&st[t].name&&st[t].name!==me)return;
-    (st[t].roster||[]).forEach(p=>{if(!p.n||pInfo('club',p.n))return;const used=Object.values(st.toi&&st.toi[t]||{}).length?(st.toi[t][p.n]||0)>0:true;if(!used&&p.pos!=='G')return;
+  clubInit();const nm=x=>String(x||'').trim().toLowerCase();
+  ARCH.filter(a=>a.state&&!isDemo(a.id)&&!isPrep(a)&&!isDemoState(a.state)).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.savedAt||0)-(a.savedAt||0)).slice(0,3).forEach((a,ai)=>{
+    const st=a.state,t=st.my||'home';if(me&&st[t].name&&st[t].name!==me)return;const at=Math.max(a.savedAt||0,Date.parse(a.date)||0);
+    (st[t].roster||[]).forEach(p=>{if(!p.n)return;const used=Object.values(st.toi&&st.toi[t]||{}).length?(st.toi[t][p.n]||0)>0:true;if(!used&&p.pos!=='G')return;
+      const c=pInfo('club',p.n);
+      // číslo v posledním zápase nosil jiný hráč, než je na soupisce → soupiska se srovná podle zápasu (pokud ji od té doby nikdo neupravil)
+      if(c){if(ai===0&&p.name&&nm(c.name)!==nm(p.name)&&(CR.m[p.n]||0)<at){c.name=p.name;if(p.pos)c.pos=p.pos;add++;}return;}
       S.club.roster.push({n:p.n,name:p.name||'',pos:p.pos||'F'});add++;});});
   if(add){clubSave();try{renderRoster();}catch(e){}}
   return add;}
