@@ -459,17 +459,6 @@
    "venue": "Praha, Zimní stadion Eden"
   },
   {
-   "id": "211864",
-   "date": "2027-01-03",
-   "time": "11:25",
-   "round": "33",
-   "no": "3260",
-   "home": "HC KOMETA BRNO",
-   "away": "HC Slavia Praha",
-   "st": "Nehraje se",
-   "venue": "Brno, Winning Group Arena"
-  },
-  {
    "id": "211873",
    "date": "2027-01-07",
    "time": "18:00",
@@ -490,6 +479,17 @@
    "away": "HC Slavia Praha",
    "st": "Připraveno",
    "venue": "Plzeň, LOGSPEED CZ Aréna"
+  },
+  {
+   "id": "211864",
+   "date": "2027-01-11",
+   "time": "17:30",
+   "round": "33",
+   "no": "3260",
+   "home": "HC KOMETA BRNO",
+   "away": "HC Slavia Praha",
+   "st": "Připraveno",
+   "venue": "Brno, Winning Group Arena"
   },
   {
    "id": "211888",
@@ -602,5 +602,5 @@
    "venue": "Praha, Zimní stadion Eden"
   }
  ],
- "updated": "2026-12-25T16:56:47Z"
+ "updated": "2026-12-29T22:15:14Z"
 }
